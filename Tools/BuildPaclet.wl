@@ -52,7 +52,7 @@ Module[{build},
   mismatch=Select[required,Function[file,
     !FileExistsQ[FileNameJoin[{pacletRoot,file}]]||
      FileHash[FileNameJoin[{pacletRoot,file}],"SHA256"]=!=
-      FileHash[FileNameJoin[{source,file}],"SHA256"]]]];
+      FileHash[FileNameJoin[{source,file}],"SHA256"]]];
   DeleteDirectory[verification,DeleteContents->True];
   If[mismatch=!={},
    If[DirectoryQ[temp],DeleteDirectory[temp,DeleteContents->True]];
