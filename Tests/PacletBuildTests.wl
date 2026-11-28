@@ -16,7 +16,7 @@ Module[{builder=FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]],"Tool
  Export[FileNameJoin[{temp,"build"}],"Not a directory","Text"];
  blockedOutput=Get[copy];
  DeleteFile[FileNameJoin[{temp,"build"}]];
- Export[FileNameJoin[{source,"PacletInfo.wl"},
+ Export[FileNameJoin[{source,"PacletInfo.wl"}],
   "PacletObject[<|\"Name\"->\"xPlorerBuildTest\",\"Version\"->\"0.0.1\",
   \"WolframVersion\"->\"13.0+\",\"Extensions\"->{{\"Kernel\",\"Root\"->\"Kernel\",
   \"Context\"->{\"xPlorerBuildTest`\"}}}|>]","Text"];
