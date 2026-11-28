@@ -12,6 +12,7 @@ Module[{build},
   If[missing=!={},
    Return[Failure["MissingPacletFiles",<|"Path"->source,"MissingFiles"->missing,
     "MessageTemplate"->"The Paclet source directory is incomplete."|>]]];
+  If[FileExistsQ[out]&&!DirectoryQ[out],Return[Failure["PacletOutput",<|"Path"->out|>]]];
   If[!DirectoryQ[out],CreateDirectory[out]];
   If[!DirectoryQ[out],Return[Failure["PacletOutput",<|"Path"->out|>]]];
 
