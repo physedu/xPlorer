@@ -51,7 +51,8 @@ Keep changes localized. Preserve native mathematics, no new public API unless ne
 
 - [x] Freeze the corrected scientific scope at source blob 90cef340400e8fbcac7fb5b6a3d3514f97db8daa. Document the metric input and assumption policy and Rule/Set boundary in README, API_GUIDE and tester-facing Release/README. No new public functions.
 - [x] Preserve WORKFLOW_STYLE.md and the validated scientific notebooks unchanged; native syntax, English prose, separate installation notebook. Desktop visual acceptance remains pending.
-- [ ] Build and verify a matching real paclet and curated distribution (current layout includes the three notebooks). The previous archive already passed remote installation/uninstallation; do not reuse it for changed source. Review Desktop rendering, copy/paste and actual installation as applicable. Remote native archive build attempted at 56de8d9: Java SecurityException, Failure["PacletArchive",...]. Build in Desktop; see RELEASE_CHECKLIST.md.
+- [x] Build and verify a matching paclet and curated distribution from the frozen source. The remote Wolfram Language 15.0.1 Linux run used the `CreateArchive` fallback, verified the six required paclet-file hashes, installed/found/uninstalled version `1.0.0-beta.1`, and checked the exact eight-file ZIP whitelist and embedded hashes. See [PACLET_BUILD_VALIDATION.md](PACLET_BUILD_VALIDATION.md). The artifact remained in the evaluator temporary filesystem and was not published.
+- [ ] Complete Desktop acceptance: rebuild locally with xAct present, verify `Needs["xPlorer`"]`, run Workflow and API Examples, inspect rendering, copy/paste and TeX, and record the local artifact hashes. See [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - [ ] Keep main as the clean public tree; project only reviewed public files from develop. Publication remains subject to maintainer approval. See RELEASE_CHECKLIST.md and current public VALIDATION.md.
 
 ### Phase 5 — Researcher feedback
