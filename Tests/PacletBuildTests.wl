@@ -16,8 +16,7 @@ Module[{builder=FileNameJoin[{DirectoryName[DirectoryName[$InputFileName]],"Tool
  Export[FileNameJoin[{temp,"build"}],"Not a directory","Text"];
  blockedOutput=Get[copy];
  DeleteFile[FileNameJoin[{temp,"build"}]];
- Export[FileNameJoin[{source,"PacletInfo.wl"}],
-  "PacletObject[<|\"Name\"->\"xPlorerBuildTest\",\"Version\"->\"0.0.1\",\"WolframVersion\"->\"13.0+\",\"Extensions\"->{{\"Kernel\",\"Root\"->\"Kernel\",\"Context\"->{\"xPlorerBuildTest`\"}}}|>]","Text"];
+ Export[FileNameJoin[{source, "PacletInfo.wl"}], "PacletObject[<|\"Name\"->\"xPlorerBuildTest\",\"Version\"->\"0.0.1\",\"WolframVersion\"->\"13.0+\",\"Extensions\"->{{\"Kernel\",\"Root\"->\"Kernel\",\"Context\"->{\"xPlorerBuildTest`\"}}}|>]", "Text"];
  validBuild=Get[copy];
  archive=If[MatchQ[validBuild,Success["PacletBuild",_Association]],validBuild["PacletArchive"],$Failed];
  archiveExists=StringQ[archive]&&FileType[archive]===File;
