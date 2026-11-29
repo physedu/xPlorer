@@ -51,9 +51,11 @@ Keep changes localized. Preserve native mathematics, no new public API unless ne
 
 - [x] Freeze the corrected scientific scope at source blob 90cef340400e8fbcac7fb5b6a3d3514f97db8daa. Document the metric input and assumption policy and Rule/Set boundary in README, API_GUIDE and tester-facing Release/README. No new public functions.
 - [x] Preserve WORKFLOW_STYLE.md and the validated scientific notebooks unchanged; native syntax, English prose, separate installation notebook. Desktop visual acceptance remains pending.
-- [x] Build and verify a matching paclet and curated distribution from the frozen source. The remote Wolfram Language 15.0.1 Linux run used the `CreateArchive` fallback, verified the six required paclet-file hashes, installed/found/uninstalled version `1.0.0-beta.1`, and checked the exact eight-file ZIP whitelist and embedded hashes. See [PACLET_BUILD_VALIDATION.md](PACLET_BUILD_VALIDATION.md). The artifact remained in the evaluator temporary filesystem and was not published.
+- [x] Verify the maintainer-supplied paclet against the frozen source: all six internal files match `Paclet/` byte-for-byte. GitHub Actions then generated the release `.paclet`, curated eight-file ZIP and SHA256SUMS from the reviewed public tree. The build and release job passed at [run 46267854737](https://github.com/physedu/xPlorer/actions/runs/46267854737); the draft release is tagged `v1.0.0-beta.1`. See [PACLET_BUILD_VALIDATION.md](PACLET_BUILD_VALIDATION.md).
 - [ ] Complete Desktop acceptance: rebuild locally with xAct present, verify `Needs["xPlorer`"]`, run Workflow and API Examples, inspect rendering, copy/paste and TeX, and record the local artifact hashes. See [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
-- [ ] Keep main as the clean public tree; project only reviewed public files from develop. Publication remains subject to maintainer approval. See RELEASE_CHECKLIST.md and current public VALIDATION.md.
+- [x] Project reviewed public files from develop into the clean public `main` tree at [050ba04](https://github.com/physedu/xPlorer/commit/050ba04bd602316ca8e729bc42f8545ac69bda1f). It excludes Tests, Tools and Development while retaining the public source, metadata, guide and three notebooks.
+- [x] Create the correctly tagged GitHub draft pre-release `v1.0.0-beta.1` with ZIP, paclet and SHA256SUMS assets. It remains a draft, not a public release.
+- [ ] Complete Desktop acceptance and publish the draft only after the fresh-kernel, xAct, notebook and front-end checks pass. See RELEASE_CHECKLIST.md.
 
 ### Phase 5 — Researcher feedback
 
