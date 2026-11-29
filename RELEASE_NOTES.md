@@ -20,7 +20,7 @@ The corrected source snapshot was validated with Wolfram Language 15.0.1 on Linu
 - Research Workflow notebook: **153/153** selected input cells and **37/37** checks.
 - API Examples notebook: **419/419** selected input cells, **109/109** checks and **33/33** stages.
 - The paclet supplied for this release was inspected before preparation. All six required internal files (PacletInfo.wl, xPlorer.wl, Kernel/init.m, Kernel/init.wl, LICENSE and CITATION.cff) match the current `develop` source byte-for-byte.
-- The release workflow rebuilds the paclet directly from the checked-in Paclet source, checks that the archive contains six files, and verifies that the curated ZIP contains exactly the eight intended distribution files. The submitted paclet was separately inspected and all six required internal files matched the current `develop` source byte-for-byte. SHA256SUMS records the generated release artifacts.
+- The release workflow packages the six-file checked-in Paclet source directory into the `.paclet`, then verifies the curated ZIP contains exactly the eight intended distribution files. The submitted paclet was separately inspected and all six required internal files matched the current `develop` source byte-for-byte. SHA256SUMS records the generated release artifacts.
 
 ## Requirements
 
