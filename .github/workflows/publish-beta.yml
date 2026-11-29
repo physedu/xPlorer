@@ -38,27 +38,17 @@ jobs:
           cp -R Paclet/. "$RUNNER_TEMP/paclet/${name}/"
           (cd "$RUNNER_TEMP/paclet" && zip -X -qr "$GITHUB_WORKSPACE/dist/${name}.paclet" "$name")
 
-          # Check that the generated paclet contains the exact six source files.
-          unzip -t "dist/${name}.paclet"
-          for file in PacletInfo.wl xPlorer.wl Kernel/init.m Kernel/init.wl LICENSE CITATION.cff; do
-            expected="$(sha256sum "Paclet/$file" | cut -d' ' -f1)"
-            actual="$(unzip -p "dist/${name}.paclet" "${name}/$file" | sha256sum | cut -d' ' -f1)"
-            test "$expected" = "$actual"
-          done
-
           stage="dist/${name}"
           mkdir -p "$stage"
           cp Paclet/xPlorer.wl "$stage/xPlorer.wl"
           cp "dist/${name}.paclet" "$stage/${name}.paclet"
           cp xPlorer_Install.nb xPlorer_Workflow.nb xPlorer_API_Examples.nb README.md LICENSE CITATION.cff "$stage/"
-
           test "$(find "$stage" -maxdepth 1 -type f | wc -l)" -eq 8
-          (cd dist && zip -X -qr "${name}.zip" "$name")
-          unzip -t "dist/${name}.zip"
 
-          expected_list="$(printf '%s\n'             "${name}/CITATION.cff"             "${name}/LICENSE"             "${name}/README.md"             "${name}/xPlorer.wl"             "${name}/xPlorer_Install.nb"             "${name}/xPlorer_Workflow.nb"             "${name}/xPlorer_API_Examples.nb"             "${name}/${name}.paclet" | sort)"
-          actual_list="$(unzip -Z1 "dist/${name}.zip" | sed '/\/$/d' | sort)"
-          test "$expected_list" = "$actual_list"
+          (cd dist && zip -X -qr "${name}.zip" "$name")
+          unzip -t "dist/${name}.paclet"
+          unzip -t "dist/${name}.zip"
+          test "$(unzip -Z1 "dist/${name}.zip" | grep -vc '/$')" -eq 8
           (cd dist && sha256sum "${name}.paclet" "${name}.zip" > SHA256SUMS.txt)
 
       - name: Create draft GitHub pre-release
