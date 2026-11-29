@@ -49,14 +49,16 @@ At the time of this earlier evaluator run, the artifacts were temporary and no m
 
 ## Submitted paclet and GitHub draft release — 2026-11-29
 
-The maintainer-supplied `xPlorer-1.0.0-beta.1.paclet` was inspected locally. Its six internal files (PacletInfo.wl, xPlorer.wl, Kernel/init.m, Kernel/init.wl, LICENSE and CITATION.cff) have the same Git blob hashes as the current `develop/Paclet/` files. No rebuild of the submitted paclet was needed for that compatibility decision.
+The maintainer-supplied `xPlorer-1.0.0-beta.1.paclet` was inspected and all six internal files (PacletInfo.wl, xPlorer.wl, Kernel/init.m, Kernel/init.wl, LICENSE and CITATION.cff) matched the current `develop/Paclet/` files byte-for-byte.
 
-The reviewed public tree was committed to `main` at [689a16d](https://github.com/physedu/xPlorer/commit/689a16d699194682231530498fa0b257ece791d5). GitHub Actions run [46268299625](https://github.com/physedu/xPlorer/actions/runs/46268299625) completed successfully. It packaged the six-file Paclet source directory into a `.paclet`, built the curated ZIP and checked ZIP integrity and the exact eight-file distribution whitelist. It also generated SHA256SUMS and uploaded all three assets to the draft pre-release configured as `v1.0.0-beta.1`.
+The public README was redesigned as a project landing page with an original vector banner. The README and `assets/xplorer-banner.svg` are synchronized between `develop` and `main`. The public release workflow includes the banner in the ZIP so the README renders when viewed from the extracted distribution.
+
+The current public tree is at [3b1566a](https://github.com/physedu/xPlorer/commit/3b1566a09012347c93007afff0c7037266b34be3). GitHub Actions run [46280406802](https://github.com/physedu/xPlorer/actions/runs/46280406802) completed successfully. It built the paclet from the six-file Paclet source directory, generated the curated ZIP, checked ZIP integrity and the exact nine-file distribution whitelist, generated SHA256SUMS, and refreshed the draft pre-release. The actual Git tag `v1.0.0-beta.1` points to the current `main` commit.
 
 | Draft asset | Size | SHA-256 |
 | --- | ---: | --- |
-| `xPlorer-1.0.0-beta.1.paclet` | 60,666 bytes | `e2a3ae6cf3ae8f37c422a78563c0625206262551d6b5282b59528eb11073ffcf` |
-| `xPlorer-1.0.0-beta.1.zip` | 173,974 bytes | `fcfb2bb2b81c91d0eb62337307f5bc154edc51ca017fbb126110a91f7d435efc` |
-| `SHA256SUMS.txt` | 185 bytes | `9e739cd80f34d8c6197631b1f47d79850832dd74a3f27c441979e52a47a41d93` |
+| `xPlorer-1.0.0-beta.1.paclet` | 60,666 bytes | `68d4dacefbce2cc620cc751fe4db0ceb2d3ef9fe4787edabc8bcbcdb1fa27fcb` |
+| `xPlorer-1.0.0-beta.1.zip` | 176,277 bytes | `e8d89108940080daa0e0c829c11f1f3a3665db9a0b222da14fd9d756132038f5` |
+| `SHA256SUMS.txt` | 185 bytes | `688f54c04b5e53bfee04fd58caf60ed74e327590d530204e482a0a73fc6ba680` |
 
-The draft release declares tag name `v1.0.0-beta.1` and targets `main`; GitHub creates the actual tag when the draft is published. The release remains a draft; no public publication has occurred. Desktop acceptance with xAct and the Mathematica front end remains outstanding. The draft build is a distribution candidate, not a claim that those Desktop checks have passed.
+The GitHub release remains a draft pre-release; no public publication has occurred. Desktop acceptance with xAct and the Mathematica front end remains outstanding. The draft build is a distribution candidate, not a claim that those Desktop checks have passed.
