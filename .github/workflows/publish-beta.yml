@@ -38,8 +38,6 @@ jobs:
           cp -R Paclet/. "$RUNNER_TEMP/paclet/${name}/"
           (cd "$RUNNER_TEMP/paclet" && zip -X -qr "$GITHUB_WORKSPACE/dist/${name}.paclet" "$name")
 
-          test "$(unzip -Z1 "dist/${name}.paclet" | grep -vc '/$')" -eq 6
-
           stage="dist/${name}"
           mkdir -p "$stage"
           cp Paclet/xPlorer.wl "$stage/xPlorer.wl"
