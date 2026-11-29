@@ -43,7 +43,9 @@ jobs:
           cp Paclet/xPlorer.wl "$stage/xPlorer.wl"
           cp "dist/${name}.paclet" "$stage/${name}.paclet"
           cp xPlorer_Install.nb xPlorer_Workflow.nb xPlorer_API_Examples.nb README.md LICENSE CITATION.cff "$stage/"
-          test "$(find "$stage" -maxdepth 1 -type f | wc -l)" -eq 8
+          mkdir -p "$stage/assets"
+          cp assets/xplorer-banner.svg "$stage/assets/"
+          test "$(find "$stage" -type f | wc -l)" -eq 9
 
           (cd dist && zip -X -qr "${name}.zip" "$name")
           python - <<'PY'
@@ -60,11 +62,12 @@ jobs:
               f"{name}/README.md",
               f"{name}/LICENSE",
               f"{name}/CITATION.cff",
+              f"{name}/assets/xplorer-banner.svg",
           ])
           with zipfile.ZipFile(pathlib.Path("dist") / f"{name}.zip") as archive:
               actual = sorted(n for n in archive.namelist() if not n.endswith("/"))
               assert actual == expected, actual
-              assert len(actual) == 8
+              assert len(actual) == 9
           PY
           (cd dist && sha256sum "${name}.paclet" "${name}.zip" > SHA256SUMS.txt)
 
