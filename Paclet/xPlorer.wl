@@ -18,12 +18,12 @@ ClearTheory::usage = "ClearTheory[] resets $Theory to an empty association.";
 
 CreateBackground::usage = "CreateBackground[tag] creates a background from $Theory. Use CreateBackground[tag, Indices -> Automatic] to reuse theory indices or CreateBackground[tag, Indices -> {...}] to choose a background-specific index list. Free suffixed names in the calling context refer directly to the created objects, indices and registered expressions. Use SymbolSuffix for the symbol names, PrintAs for the metric label and MetricSignature for its signature.";
 AddField::usage = "AddField[tag, source] copies one registered source field into an existing background, preserving its geometry and inputs. It does not import new formulas.";
-PortExpression::usage = "PortExpression[tag, expr] ports an abstract expression expr to the background tag.";
+PortExpression::usage = "PortExpression[tag, expr] or expr // PortExpression[tag] ports an abstract source expression to the selected background.";
 PrettyExp::usage = "PrettyExp[expr, opts], expr // PrettyExp, expr // PrettyExp[tag], expr // PrettyExp[opts], or PrettyExp[tag, expr, opts] creates an interpreted presentation view. Normal returns the original expression. Infer a unique background when possible; otherwise use session defaults.";
 AddRules::usage = "AddRules[tag, rules] adds specialization rules to the background tag.";
 ClearRules::usage = "ClearRules[tag] removes specialization rules from the background tag.";
 ShowRules::usage = "ShowRules[tag] returns active rules in order. ShowRules[tag, \"Numbered\"] pairs them with their one-based positions.";
-ApplyRules::usage = "ApplyRules[tag, expr] applies the specialization rules stored for tag to expr.";
+ApplyRules::usage = "ApplyRules[tag, expr], expr // ApplyRules[tag], or expr // ApplyRules applies specialization rules. The last form infers a unique owning background; otherwise specify the tag explicitly.";
 UseExpression::usage = "UseExpression[tag,key] or UseExpression[tag,section,key] transports a registered formula and applies active background rules.";
 DefineChart::usage = "DefineChart[tag, {t[],r[],theta[],varphi[]}] defines the primary chart and exposes suffixed coordinate aliases. DefineChart[tag, name, coordinates, map] defines another chart; map supplies primary coordinates as a function of the new coordinates. String label lists are also supported for compatibility; scalar declarations install coordinate aliases.";
 DeleteBackground::usage = "DeleteBackground[tag] undefines owned xAct objects and removes the background from the registry.";
@@ -171,15 +171,31 @@ TheorySector[sector_String] := AssociationMap[
   Select[b13Collection[$Theory,#],Lookup[#,"Sector",None]===sector&]&,
   {"Fields","Parameters","Lagrangians","Expressions"}];
 (* Raw snapshots are used by reconstruction; not an alternate positional API. *)
-RegisterTheory[assoc_Association] := ($Theory=Join[$Theory,assoc]; $Theory);
+RegisterTheory[assoc_Association] := Module[{candidate=Join[$Theory,assoc],status},
+ status=theoryExpressionGuard[candidate];If[FailureQ[status],Return[status]];
+ $Theory=candidate;$Theory
+];
 RegisterTheory[snapshot_Symbol] := Module[{value=snapshot},If[AssociationQ[value],RegisterTheory[Evaluate[value]],failure["Registration","Supply a saved theory association."]]];
-RegisterTheory["Metric",value_] := ($Theory["Metric"]=value;$Theory);
-RegisterTheory["CovD",value_] := ($Theory["CovD"]=value;$Theory);
-RegisterTheory["Indices",value_List] := ($Theory["Indices"]=value;$Theory);
+RegisterTheory["Metric",value_] := Module[{candidate=Join[$Theory,<|"Metric"->value|>],status},
+ status=theoryExpressionGuard[candidate];If[FailureQ[status],Return[status]];
+ $Theory=candidate;$Theory
+];
+RegisterTheory["CovD",value_] := Module[{candidate=Join[$Theory,<|"CovD"->value|>],status},
+ status=theoryExpressionGuard[candidate];If[FailureQ[status],Return[status]];
+ $Theory=candidate;$Theory
+];
+RegisterTheory["Indices",value_List] := Module[{candidate=Join[$Theory,<|"Indices"->value|>],status},
+ status=theoryExpressionGuard[candidate];If[FailureQ[status],Return[status]];
+ $Theory=candidate;$Theory
+];
 RegisterTheory[key:("Title"|"Description"),value_] := With[{v=value},If[StringQ[v],$Theory[key]=v;$Theory,failure["TheoryInformation","Title and Description must be strings."]]];
-RegisterTheory[key:("Assumptions"|"Conditions"),value_] := ($Theory[key]=value;$Theory);
+RegisterTheory[key:("Assumptions"|"Conditions"),value_] := Module[{candidate=Join[$Theory,<|key->value|>],status},
+ status=theoryExpressionGuard[candidate];If[FailureQ[status],Return[status]];
+ $Theory=candidate;$Theory
+];
 b13NativeField[h_Symbol,opts_Association] := Module[
- {g=Lookup[$Theory,"Metric",None],bundle,m,slots,rank,type,key,base,label,sector,pert,idx},
+ {g=Lookup[$Theory,"Metric",None],bundle,m,slots,rank,type,key,base,label,sector,pert,idx,status},
+ status=theoryExpressionGuard[h];If[FailureQ[status],Return[status]];
  If[!TrueQ[xTensorQ[h]] || TrueQ[MetricQ[h]],
   Return[failure["FieldSource","Define a nonmetric tensor with xAct before registration."]]];
  If[!TrueQ[MetricQ[g]],Return[failure["FieldGeometry","Register the source metric first."]]];
@@ -211,14 +227,16 @@ b13NativeField[h_Symbol,opts_Association] := Module[
    "Symmetry"->SymmetryGroupOfTensor[h],"SymbolBase"->base,"PrintAs"->label,"Sector"->sector|>
 ];
 b13NativeField[_,_] := failure["FieldSource","Expected an existing xAct tensor symbol."];
-b13Parameter[h_Symbol,opts_Association] := Module[{key=Lookup[opts,Name,SymbolName[h]],sector=Lookup[opts,Sector,None]},
+b13Parameter[h_Symbol,opts_Association] := Module[{key=Lookup[opts,Name,SymbolName[h]],sector=Lookup[opts,Sector,None],status},
+ status=theoryExpressionGuard[h];If[FailureQ[status],Return[status]];
  If[!TrueQ[ConstantSymbolQ[h]] || !b13NameQ[key] || !b13SectorQ[sector],
   Return[failure["Parameter","Expected an unassigned native constant symbol and valid metadata."]]];
  key -> <|"Value"->h,"Sector"->sector|>
 ];
 b13Parameter[_,_] := failure["Parameter","Parameters are shared native xAct constant symbols."];
 b13Formula[section_,key_String,held_HoldComplete,opts_Association] := Module[
- {named,base,value,sector=Lookup[opts,Sector,None]},
+ {named,base,value,sector=Lookup[opts,Sector,None],status},
+ status=theoryExpressionGuard[held];If[FailureQ[status],Return[status]];
  named=Replace[held,{HoldComplete[s_Symbol]:>SymbolName[Unevaluated[s]],_:>None}];
  If[named=!=None && KeyExistsQ[opts,Head],
   Return[failure["FormulaHead","A named source supplies its own alias base."]]];
@@ -226,6 +244,7 @@ b13Formula[section_,key_String,held_HoldComplete,opts_Association] := Module[
  If[key==="" || !b13NameQ[base] || !b13SectorQ[sector],
   Return[failure["FormulaOptions","Supply a nonempty key and a valid Head for an anonymous formula."]]];
  value=ReleaseHold[held];
+ status=theoryExpressionGuard[value];If[FailureQ[status],Return[status]];
  If[Head[value]===Symbol && !TrueQ[ConstantSymbolQ[value]] && !MemberQ[{True,False},value],
   Return[failure["FormulaValue","Assign the named source formula before registration."]]];
  If[section==="Lagrangians" &&
@@ -292,6 +311,12 @@ If[!IntegerQ[$BackgroundCounter], $BackgroundCounter = 0];
 put[tag_, assoc_Association] := ($BG[tag] = Join[$BG[tag], assoc]);
 coordinateValues[bg_] := Through[bg["Coordinates"][]];
 profile[value_, bg_] := If[Head[value] === Function, value @@ coordinateValues[bg], value];
+profileForBackground[tag_String,value_,bg_Association] := Module[{status,result},
+  status=backgroundExpressionGuard[tag,value];If[FailureQ[status],Return[status]];
+  result=profile[value,bg];
+  status=backgroundExpressionGuard[tag,result];If[FailureQ[status],Return[status]];
+  result
+];
 allGeometry[cd_, g_] := <|"Christoffel" -> GiveSymbol[Christoffel, cd], "Riemann" -> Riemann[cd],
   "Ricci" -> Ricci[cd], "RicciScalar" -> RicciScalar[cd], "Einstein" -> Einstein[cd],
   "Weyl" -> Weyl[cd], "TFRicci" -> TFRicci[cd], "Kretschmann" -> Kretschmann[cd],
@@ -336,10 +361,11 @@ makeOwnedField[key_, spec_, ctx_, suffix_, srcg_, srcm_, m_, g_, base_, inds_, l
 Options[CreateBackground] = {Indices -> Automatic, MetricSignature -> Automatic, Presentation -> <||>, SymbolSuffix -> Automatic, PrintAs -> Automatic, ShowObjectLabels->Automatic, BackgroundLabel->Automatic, ShowBackgroundLabel->Automatic};
 CreateBackground[tag_String, OptionsPattern[]] := Module[
   {theory = $Theory, srcg, srccd, srcm, dim, base, display, inds, ctx, m, g, cd, sig,
-   specs, fields = <||>, oldgeo, geo, rules, result, parameter, make, owned, labels, defaults, suffix, notation, perturbHead = None},
+   specs, fields = <||>, oldgeo, geo, rules, result, parameter, make, owned, labels, defaults, suffix, notation, perturbHead = None,status},
   If[KeyExistsQ[$BG, tag],
     If[!KeyExistsQ[$BG[tag],"AliasContext"],installBackgroundObjectAliases[tag,$Context]];
     Return[$BG[tag]]];
+  status=theoryExpressionGuard[theory];If[FailureQ[status],Return[status]];
   If[!And @@ (KeyExistsQ[theory, #] & /@ {"Metric", "CovD", "Indices"}),
     Return[failure["IncompleteTheory", "Register a metric, covariant derivative and indices first."]]];
   srcg = theory["Metric"]; srccd = theory["CovD"];
@@ -459,8 +485,11 @@ AddField[tag_String,source_Symbol] := Module[{b=background[tag],specs,key,spec,r
 sourceIndexQ[s_Symbol, bundle_] := Module[{known = Flatten[IndicesOfVBundle[bundle]], name = SymbolName[s]},
   MemberQ[known, s] || (StringContainsQ[name, "$"] && AnyTrue[known, StringStartsQ[name, SymbolName[#] <> "$"] &] && AIndexQ[s, bundle])
 ];
-PortExpression[tag_String, expr_] := Module[{bg = background[tag], held, indices, extras, ir, output, leftovers},
+PortExpression[tag_String][expr_] := PortExpression[tag,expr];
+PortExpression[tag_String, expr_] := Module[{bg = background[tag], held, indices, extras, ir, output, leftovers, status},
   If[FailureQ[bg], Return[bg]];
+  If[FailureQ[expr],Return[expr]];
+  status=backgroundExpressionGuard[tag,expr];If[FailureQ[status],Return[status]];
   held = With[{ex = expr}, HoldComplete[ex]];
   indices = DeleteDuplicates@Cases[held, s_Symbol /; sourceIndexQ[s, bg["SourceBundle"]], Infinity, Heads -> True];
   extras = Complement[indices, bg["BaseIndices"]];
@@ -472,12 +501,23 @@ PortExpression[tag_String, expr_] := Module[{bg = background[tag], held, indices
   If[output === $Failed, failure["PortExpression", "The expression could not be transferred consistently."], output]
 ];
 
-AddRules[tag_String, rules_List] := Module[{bg = background[tag]}, If[FailureQ[bg], Return[bg]];
+AddRules[tag_String, rules_List] := Module[{bg = background[tag],status}, If[FailureQ[bg], Return[bg]];
+  status=backgroundExpressionGuard[tag,rules];If[FailureQ[status],Return[status]];
   If[!AllTrue[rules, MatchQ[#, _Rule | _RuleDelayed] &], Return[failure["Rules", "Supply a list of rules."]]];
   refreshRules[tag,<|"IndividualRules"->Join[individualRules[bg],rules]|>];$BG[tag]];
 ClearRules[tag_String] := ReplaceRules[tag,{}];
 ShowRules[tag_String] := Module[{b = background[tag]}, If[FailureQ[b], b, b["SpecializationRules"]]];
-ApplyRules[tag_String, expr_] := Module[{b = background[tag]}, If[FailureQ[b], b, expr /. b["SpecializationRules"]]];
+ApplyRules[tag_String][expr_] := ApplyRules[tag,expr];
+ApplyRules[expr:Except[_String]] := Module[{tag=notationOwner[expr]},
+  If[!StringQ[tag],Return[failure["RulesBackground","Cannot infer a unique background. Use ApplyRules[tag, expr]."]]];
+  ApplyRules[tag,expr]
+];
+ApplyRules[tag_String, expr_] := Module[{b=background[tag],status,result},
+  If[FailureQ[b],Return[b]];If[FailureQ[expr],Return[expr]];
+  status=backgroundExpressionGuard[tag,expr];If[FailureQ[status],Return[status]];
+  result=expr /. b["SpecializationRules"];
+  status=backgroundExpressionGuard[tag,result];If[FailureQ[status],status,result]
+];
 SetFlatRules[tag_String] := Module[{b = background[tag], heads, rules}, If[FailureQ[b], Return[b]];
   heads = Lookup[b, {"Riemann", "Ricci", "Einstein", "Weyl"}];
   rules = Join[With[{hh = #}, HoldPattern[hh[__]] :> 0] & /@ heads,
@@ -607,10 +647,11 @@ DefineChart[tag_String, declarations_List,opts:OptionsPattern[]] := Module[{b = 
 (* Secondary coordinate charts are native xCoba charts on the owned manifold.
    Maps give the primary coordinates as functions of the target coordinates. *)
 DefineChart[tag_String,name_String,declarations_List,map_Function,opts:OptionsPattern[]] := Module[
-  {b=background[tag],charts,coords,values,chart,jac,det,n,created,record,labels=coordinateLabels[declarations],nativeQ=AllTrue[declarations,coordinateDeclarationQ],base,visitors,nativeObjects,newAliases,notation=chartNotationOptions[{opts}]},
+  {b=background[tag],charts,coords,values,chart,jac,det,n,created,record,labels=coordinateLabels[declarations],nativeQ=AllTrue[declarations,coordinateDeclarationQ],base,visitors,nativeObjects,newAliases,status,notation=chartNotationOptions[{opts}]},
   If[!validNotation[notation],Return[failure["Notation","Invalid chart notation options."]]];
   If[FailureQ[b],Return[b]];
   If[!KeyExistsQ[b,"Chart"],Return[failure["NoChart","Define the primary chart first."]]];
+  status=backgroundExpressionGuard[tag,map];If[FailureQ[status],Return[status]];
   charts=Lookup[b,"AdditionalCharts",<||>]; n=b["Dimension"];
   If[name==="Primary" || KeyExistsQ[charts,name],Return[failure["ChartExists","Choose an unused chart name."]]];
   If[Length[labels]=!=n || !VectorQ[labels,StringQ] || !DuplicateFreeQ[labels],
@@ -623,6 +664,8 @@ DefineChart[tag_String,name_String,declarations_List,map_Function,opts:OptionsPa
   If[created===$Failed || !ChartQ[chart],Return[failure["Chart","xCoba could not define this chart."]]];
   MapThread[Function[{sym,label},With[{ss=sym,ll=label},PrintAs[ss]^=ll]],{coords,labels}];
   values=guard[map@@Through[coords[]]];
+  If[values===$Failed,UndefChart[chart];Return[failure["ChartMap","The coordinate map could not be evaluated."]]];
+  status=backgroundExpressionGuard[tag,values];If[FailureQ[status],UndefChart[chart];Return[status]];
   If[!VectorQ[values] || Length[values]=!=n,UndefChart[chart];Return[failure["ChartMap","Return one primary coordinate per dimension."]]];
   jac=Outer[D,values,Through[coords[]]];det=Simplify[Det[jac]];
   If[TrueQ[det==0],UndefChart[chart];Return[failure["ChartMap","The chart Jacobian is identically singular."]]];
@@ -759,13 +802,22 @@ refreshNativeMetricState[tag_,before_] := Module[{b=$BG[tag],known,after},
    reapply an ambient component simplifier while installing or replaying it. *)
 storeManagedMetric[b_,mat_] := guard[Block[{$CVSimplify=Identity,$insideManagedCalculation=True},
  MetricInBasis[b["Metric"],-b["Basis"],mat]]];
+(* Metric components must be coordinate expressions, not implicit links to
+   xTensor component rules: xCoba differentiates the installed expressions. *)
+metricCoordinateInputGuard[b_,mat_] := Module[{heads},
+ heads=DeleteDuplicates@Cases[mat,s_Symbol /; xTensorQ[s]&&!MemberQ[b["Coordinates"],s],{0,Infinity},Heads->True];
+ If[heads==={},Null,failure["UnresolvedMetricTensor",
+  "Supply metric components as explicit coordinate expressions. Evaluate the tensor profile first (for example with ToComponents), rather than inserting a tensor head into the metric.",
+  <|"TensorHeads"->heads|>]]
+];
 Options[SetCMetricSystem] = {ComputeOnSet -> {"Metric"}, Assumptions -> True, CVSimplify -> Together, Verbose -> False};
-SetCMetricSystem[tag_String, input_, OptionsPattern[]] := Module[{b = background[tag], mat, det, result, ass = OptionValue[Assumptions], sym},
+SetCMetricSystem[tag_String, input_, OptionsPattern[]] := Module[{b = background[tag], mat, det, result, ass = OptionValue[Assumptions], sym,connectionCheck},
   If[FailureQ[b], Return[b]];
   If[!KeyExistsQ[b, "Chart"], Return[failure["NoChart", "Define the chart before assigning a metric."]]];
   result=backgroundNativeSetGuard[b];If[FailureQ[result],Return[result]];
-  ass = profile[ass, b];
-  mat = profile[input, b];
+  ass = profileForBackground[tag,ass,b];If[FailureQ[ass],Return[ass]];
+  mat = profileForBackground[tag,input,b];If[FailureQ[mat],Return[mat]];
+  result=metricCoordinateInputGuard[b,mat];If[FailureQ[result],Return[result]];
   If[SameQ[Lookup[b,"MetricMatrix",Missing[]],mat]&&SameQ[Lookup[b,"Assumptions",Missing[]],ass]&&nativeMetricCurrentQ[b],
    If[OptionValue[ComputeOnSet]=!=None,
     result=ComputeGeometry[tag,OptionValue[ComputeOnSet],CVSimplify->OptionValue[CVSimplify],Assumptions->ass,Verbose->OptionValue[Verbose]];
@@ -776,6 +828,8 @@ SetCMetricSystem[tag_String, input_, OptionsPattern[]] := Module[{b = background
   det = Simplify[Det[mat], Assumptions -> ass];
   If[TrueQ[det == 0], Return[failure["DegenerateMetric", "The metric is identically degenerate."]]];
   If[signatureStatus[mat, b["Signature"], ass] === "Failed", Return[failure["MetricSignature", "The matrix signature conflicts with the declared background metric."]]];
+  connectionCheck=preflightConnectionMetricChange[tag,mat,ass];
+  If[FailureQ[connectionCheck],Return[connectionCheck]];
   clearGeometry[tag];
   result = storeManagedMetric[b,mat];
   If[result === $Failed, Return[failure["MetricAssignment", "xCoba could not assign the metric."]]];
@@ -835,10 +889,16 @@ managedNativeMetricComputeQ[tag_,ch_,opts_List] := Module[{b=Lookup[$BG,tag,<||>
  !TrueQ[$insideManagedCalculation]&&!TrueQ[$insideNativePrintGuard]&&
  KeyExistsQ[b,"MetricMatrix"]&&ch===b["Chart"]&&Complement[First/@opts,First/@Options[MetricCompute]]==={}
 ];
-captureNativeMetricCompute[tag_,ch_,what_,opts___Rule] := Block[{$insideManagedCalculation=True},
+(* Cached native computations must not inherit ambient $Assumptions.
+   A managed geometry policy records the explicit assumptions; otherwise
+   use the background's declared domain. Native calls may choose their own
+   simplifier but share this assumption domain with the managed cache. *)
+geometryAssumptions[b_] := Last[Lookup[b,"GeometryPolicy",{Together,Lookup[b,"Assumptions",True]}]];
+captureNativeMetricCompute[tag_,ch_,what_,opts___Rule] := Block[{$insideManagedCalculation=True,$Assumptions=geometryAssumptions[$BG[tag]]},
  Module[{b=$BG[tag],result,deps,covered,old,new,seconds,before},
   result=backgroundNativeSetGuard[b];If[FailureQ[result],Return[result]];
   old=refreshGeometryCoverage[tag];
+  If[!KeyExistsQ[b,"GeometryPolicy"],put[tag,<|"GeometryPolicy"->{Together,$Assumptions}|>]];
   repairMissingGeometryCache[b];before=nativeMetricState[b];
   {seconds,result}=AbsoluteTiming[guard[MetricCompute[b["Metric"],Zero,ch,what,opts]]];
   If[result===$Failed,Return[failure["GeometryComputation","xCoba could not compute the requested native geometry."]]];
@@ -859,20 +919,24 @@ ComputeGeometry[tag_String, targets_: {"Metric"}, OptionsPattern[]] := Module[
   wanted = If[targets === All, Keys[$geometryTargets], Flatten[{targets}]];
   If[!VectorQ[wanted, StringQ] || !SubsetQ[Keys[$geometryTargets], wanted], Return[failure["GeometryTargets", "Unknown geometry target.", <|"Allowed" -> Keys[$geometryTargets]|>]]];
   ass = Replace[OptionValue[Assumptions], Automatic :> Lookup[b, "Assumptions", True]];
+  ass=profileForBackground[tag,ass,b];If[FailureQ[ass],Return[ass]];
   policy = {fun, ass};
   If[TrueQ[OptionValue[ForceCompute]] || (KeyExistsQ[b, "GeometryPolicy"] && b["GeometryPolicy"] =!= policy),
     clearGeometry[tag];result=storeManagedMetric[b,b["MetricMatrix"]];
     If[result===$Failed,Return[failure["MetricAssignment","Could not restore the metric before recomputation."]]];
     recordNativeMetricState[tag];
-    result=replayFields[tag];If[FailureQ[result],Return[result]];
-    result=replayConnections[tag];If[FailureQ[result],Return[result]];b = $BG[tag]];
+    (* Establish the requested policy before replay: relative connections
+       may request the primary Christoffel cache during restoration. *)
+    put[tag,<|"GeometryPolicy"->policy|>];
+    result=Block[{$Assumptions=Lookup[b,"Assumptions",True]},invalidateMetricFieldValues[tag]];If[FailureQ[result],Return[result]];
+    result=Block[{$Assumptions=ass},replayConnections[tag]];If[FailureQ[result],Return[result]];b = $BG[tag]];
   refreshGeometryCoverage[tag]; b = $BG[tag];
   todo = Complement[wanted, b["ComputedGeometry"]];
   If[todo === {}, Return[<|"Computed" -> {}, "Cached" -> wanted, "Seconds" -> 0., "MetricRevision" -> b["MetricRevision"]|>]];
   repairMissingGeometryCache[b];before=nativeMetricState[b];
   specs = Flatten[Lookup[$geometryTargets, todo]];
-  {seconds, result} = AbsoluteTiming[guard[MetricCompute[b["Metric"], b["Chart"], specs,
-    CVSimplify -> fun, Verbose -> OptionValue[Verbose]]]];
+  {seconds, result} = AbsoluteTiming[guard[Block[{$Assumptions=ass,$insideManagedCalculation=True},MetricCompute[b["Metric"], b["Chart"], specs,
+    CVSimplify -> fun, Verbose -> OptionValue[Verbose]]]]];
   If[result === $Failed, Return[failure["GeometryComputation", "xCoba could not compute the requested geometry."]]];
   refreshNativeMetricState[tag,before];
   put[tag, <|"ComputedGeometry" -> Union[b["ComputedGeometry"], wanted], "GeometryPolicy" -> policy,
@@ -942,16 +1006,18 @@ replayFields[tag_, selection_:All] := Module[{b = $BG[tag], records, heads, resu
 ];
 Options[SetFieldComponents] = {IndexPositions -> Automatic, PerturbationOrderLabel -> 1, Assumptions -> Automatic};
 fieldComponentRecord[tag_String, field_Symbol, input_, OptionsPattern[SetFieldComponents]] := Module[
-  {b = background[tag], fs, vals, signs, order, ass, tensor, expected, actual},
+  {b = background[tag], fs, vals, signs, order, ass, tensor, expected, actual,status},
   If[FailureQ[b], Return[b]];
   If[!KeyExistsQ[b, "Basis"], Return[failure["NoChart", "Define the chart before assigning field components."]]];
   fs = fieldSpec[b, field]; If[FailureQ[fs], Return[fs]];
-  vals = profile[input, b]; signs = Replace[OptionValue[IndexPositions], Automatic :> fs["IndexPositions"]];
+  vals = profileForBackground[tag,input,b];If[FailureQ[vals],Return[vals]];
+   signs = Replace[OptionValue[IndexPositions], Automatic :> fs["IndexPositions"]];
   If[Length[signs] =!= fs["Rank"] || !VectorQ[signs, MemberQ[{-1, 1}, #] &], Return[failure["IndexPositions", "Specify one +1 or -1 per tensor slot."]]];
   If[If[fs["Rank"] === 0, ListQ[vals], Dimensions[vals] =!= ConstantArray[b["Dimension"], fs["Rank"]]], Return[failure["FieldDimensions", "The component array does not match the field rank and dimension."]]];
   order = If[fs["Type"] === "MetricPert", OptionValue[PerturbationOrderLabel], None];
   If[order =!= None && (!IntegerQ[order] || order < 1), Return[failure["PerturbationOrder", "Perturbation components need a positive LI order."]]];
   ass = Replace[OptionValue[Assumptions], Automatic :> Lookup[b, "Assumptions", True]];
+  status=backgroundExpressionGuard[tag,ass];If[FailureQ[status],Return[status]];
   (* Canonicalize the supplied array against the tensor's declared slot symmetries before storing anything. *)
   tensor = fs["NewHead"] @@ Join[If[order === None, {}, {LI[order]}], MapThread[{#1 #2, #2 b["Basis"]} &, {indicesFor[b, fs["Rank"]], signs}]];
   expected = If[fs["Rank"] === 0, tensor, guard[ToCanonical[ComponentArray[tensor]]]];
@@ -969,8 +1035,9 @@ fieldRecordKey[rec_] := SymbolName[rec["Head"]] <> ":" <> ToString[rec["Order"]]
 dependentFieldHeads[records_,heads_] := FixedPoint[Function[affected,
  DeleteDuplicates@Join[affected,Lookup[Select[Values[records],Function[r,
   AnyTrue[affected,!FreeQ[r["Values"],#]&]]],"Head",{}]]],DeleteDuplicates[heads]];
-applyFieldRecords[tag_, records_Association, explicitHeads_:{}] := Module[{b=background[tag],old,heads,result,rollback,changed,repeated},
+applyFieldRecords[tag_, records_Association, explicitHeads_:{}] := Module[{b=background[tag],old,heads,result,rollback,changed,repeated,status},
   If[FailureQ[b],Return[b]];
+  status=backgroundExpressionGuard[tag,records];If[FailureQ[status],Return[status]];
   If[!KeyExistsQ[b,"Basis"],Return[failure["NoChart","Define the chart before assigning field components."]]];
   old=b["FieldComponents"];
   result=nativeSetGuard[dependentFieldHeads[Join[old,records],explicitHeads]];If[FailureQ[result],Return[result]];
@@ -1014,12 +1081,18 @@ SetFieldComponents[expr:Except[_String],input_,opts:OptionsPattern[]] := Module[
    Capture only rank-zero field assignments in a managed primary chart; leave
    native derivatives, external charts, and individual positive-rank components native. *)
 captureManagedScalar[tag_,expr_,input_,operation_:ComponentValue] := Block[{$insideManagedCalculation=True},
- Module[{r,actual,b=$BG[tag],head=Head[expr],rec,key,old,ids,status,previous,affected},
+ Module[{r,actual,b=$BG[tag],head=Head[expr],rec,key,old,ids,status,previous,affected,rollback},
+  status=backgroundExpressionGuard[tag,input];If[FailureQ[status],Return[status]];
   status=nativeSetGuard[dependentFieldHeads[b["FieldComponents"],{head}]];If[FailureQ[status],Return[status]];
   If[ListQ[input],Return[failure["FieldDimensions","A rank-zero field requires a scalar value."]]];
   previous=Last[ComponentValue[expr]];
   r=nativeFieldWrite[operation,expr,input];If[!MatchQ[r,_Rule],Return[r]];
   actual=Last[ComponentValue[expr]];
+  status=backgroundExpressionGuard[tag,actual];
+  If[FailureQ[status],
+    rollback=Block[{$CVReplace=True,$CVSimplify=Identity},ComponentValue[expr,previous]];
+    If[rollback===$Failed||FailureQ[rollback],Return[failure["FieldRollback","A foreign dependency was produced by the native scalar assignment and the previous value could not be restored.",<|"Assignment"->status,"Restoration"->rollback|>]]];
+    Return[status]];
   If[ListQ[actual],Block[{$CVReplace=True,$CVSimplify=Identity},ComponentValue[expr,previous]];
     Return[failure["FieldDimensions","The supplied function returned a list for a scalar field."]]];
   rec=<|"Head"->head,"IndexPositions"->{},"Order"->None,"Values"->actual|>;
@@ -1060,7 +1133,7 @@ ensureFieldConfiguration[b_,rec_,signs_] := Module[{target,init,r,tag=b["Tag"],k
  target=fieldBasisExpression[b,rec,signs];
  init=fieldBasisExpression[b,rec,rec["IndexPositions"]];
  r=guard[Block[{$insideManagedCalculation=True,$CVVerbose=False,$CVReplace=True,$TUseValues=All,$BMUseValues=All},
-  ChangeComponents[target,init]]];
+  Block[{$Assumptions=geometryAssumptions[b]},ChangeComponents[target,init]]]];
  If[r===$Failed,Return[failure["FieldVariance","xCoba could not change the field configuration."]]];
  put[tag,<|"NativeVarianceStamps"->Append[stamps,key->nativeVarianceStamp[b,rec,signs]]|>];Null
 ];
@@ -1137,7 +1210,7 @@ ensureSelectedFieldComponent[b_,rec_,atom_] := Module[
  If[Lookup[stamps,key,Missing[]]===stamp,ComponentValue[atom];Return[Null]];
  target=fieldBasisExpression[b,rec,signs];ix=DeleteCases[List@@target,_LI];
  changed=Pick[ix,MapThread[UnsameQ,{signs,rec["IndexPositions"]}],True];
- r=guard[Block[{$insideManagedCalculation=True,$CVVerbose=False,$CVReplace=True},
+ r=guard[Block[{$insideManagedCalculation=True,$CVVerbose=False,$CVReplace=True,$Assumptions=geometryAssumptions[b]},
    separated=Fold[SeparateMetric[Automatic,b["Basis"]][#1,#2]&,target,changed];
    selected=componentAt[separated,ix,First/@DeleteCases[List@@can,_LI]];
    value=traceValues[selected];
@@ -1192,12 +1265,12 @@ prepareManagedRead[expr_,list_] := Module[{owners=managedReadOwners[list],atoms,
   If[FailureQ[r],Return[r,Module]],{tag,Keys[georequests]}];
  Do[b=$BG[req[[1]]];
   If[!MemberQ[b["ComputedGeometry"],"Metric"]||!nativeGeometryGroupPresentQ[b,"Metric"],
-   r=ComputeGeometry[req[[1]],{"Metric"},CVSimplify->managedReadPolicy[b]];If[FailureQ[r],Return[r,Module]]];
+   r=ComputeGeometry[req[[1]],{"Metric"},CVSimplify->managedReadPolicy[b],Assumptions->geometryAssumptions[b]];If[FailureQ[r],Return[r,Module]]];
   r=ensureFieldConfiguration[$BG[req[[1]]],req[[2]],req[[3]]];If[FailureQ[r],Return[r,Module]]
  ,{req,Values[requests]}];
  Do[b=$BG[req[[1]]];
   If[!MemberQ[b["ComputedGeometry"],"Metric"]||!nativeGeometryGroupPresentQ[b,"Metric"],
-   r=ComputeGeometry[req[[1]],{"Metric"},CVSimplify->managedReadPolicy[b]];If[FailureQ[r],Return[r,Module]]];
+   r=ComputeGeometry[req[[1]],{"Metric"},CVSimplify->managedReadPolicy[b],Assumptions->geometryAssumptions[b]];If[FailureQ[r],Return[r,Module]]];
   r=ensureSelectedFieldComponent[$BG[req[[1]]],req[[2]],req[[3]]];If[FailureQ[r],Return[r,Module]]
  ,{req,singleRequests}];
  Null
@@ -1269,7 +1342,8 @@ managedPartialComponentQ[tag_,expr_,rank_] := Module[{b=Lookup[$BG,tag,<||>],sig
  AssociationQ[fs]&&If[fs["Type"]==="MetricPert",MatchQ[args,{LI[_Integer?Positive]}],args==={}]
 ];
 capturePartialComponent[tag_,expr_,value_,operation_:ComponentValue] := Block[{$insideManagedCalculation=True},
- Module[{b=$BG[tag],head=Head[expr],signs,order,args,rec,key,old,can,canonical,tuple,stage,r,actual,entries,new,representative},
+ Module[{b=$BG[tag],head=Head[expr],signs,order,args,rec,key,old,can,canonical,tuple,stage,r,actual,entries,new,representative,status},
+  status=backgroundExpressionGuard[tag,value];If[FailureQ[status],Return[status]];
   r=nativeSetGuard[dependentFieldHeads[b["FieldComponents"],{head}]];If[FailureQ[r],Return[r]];
   signs=managedPrimaryIndices[b,expr,CIndexQ];args=Select[List@@expr,MatchQ[#,_LI]&];
   order=If[args==={},None,First[First[args]]];
@@ -1293,6 +1367,7 @@ capturePartialComponent[tag_,expr_,value_,operation_:ComponentValue] := Block[{$
   ]]];
   If[stage===$Failed||!MatchQ[stage,{_Rule,_}],Return[failure["FieldAssignment","Could not stage the native component assignment."]]];
   actual=Last[stage];
+  status=backgroundExpressionGuard[tag,actual];If[FailureQ[status],Return[status]];
   If[!FreeQ[actual,head]&&actual=!=can,Return[failure["FieldComponents","Self-referential component input is not supported."]]];
   entries=If[SameQ@@signs,Select[rec["Values"],First[#]=!=tuple&],
    Select[rec["Values"],positiveComponent[ToCanonical[partialFieldExpression[b,rec,First[#]]]]=!=can&]];
@@ -1311,7 +1386,8 @@ managedPrimarySourceRecord[tag_,expr_] := Module[{b=Lookup[$BG,tag,<||>],signs,r
  If[Length[recs]===1,First[recs],None]
 ];
 captureManagedComponent[tag_,expr_,value_,operation_:ComponentValue] := Block[{$insideManagedCalculation=True},
- Module[{b=$BG[tag],record,head=Head[expr],signs,recs,r,arr,updated,result,stage,components,records},
+ Module[{b=$BG[tag],record,head=Head[expr],signs,recs,r,arr,updated,result,stage,components,records,status},
+  status=backgroundExpressionGuard[tag,value];If[FailureQ[status],Return[status]];
   signs=managedPrimaryIndices[b,expr,CIndexQ];recs=Select[managedNativeReadRecords[b,expr],#["IndexPositions"]===signs&];
   record=First[recs];
   (* Stage edits so an incomplete candidate cannot corrupt the native source. *)
@@ -1321,6 +1397,7 @@ captureManagedComponent[tag_,expr_,value_,operation_:ComponentValue] := Block[{$
   ]]];
   If[stage===$Failed||!MatchQ[stage,{_Rule,_List}],Return[failure["FieldAssignment","Could not stage the native field assignment."]]];
   r=First[stage];arr=Last[stage];
+  status=backgroundExpressionGuard[tag,arr];If[FailureQ[status],Return[status]];
   If[!FreeQ[arr,head],
    If[!MemberQ[{Null,-Null},value],Return[failure["IncompleteField","The native edit left an incomplete source array."]]];
    components=ComponentArray[fieldBasisExpression[b,record,signs]];
@@ -1368,13 +1445,17 @@ managedPrimaryMetricArrayQ[tag_,basis_,input_,opts_List] := Module[{b=Lookup[$BG
  MemberQ[{{b["Dimension"]},{b["Dimension"],b["Dimension"]}},Dimensions[input]] &&
  TrueQ[$CVReplace] && Complement[First/@opts,First/@Options[MetricInBasis]]==={}
 ];
-captureManagedMetricArray[tag_,basis_,input_,opts___Rule] := Block[{$insideManagedCalculation=True},
- Module[{b=$BG[tag],mat,lower,r,fun,inv,metric,other,known,requested},
+captureManagedMetricArray[tag_,basis_,input_,opts___Rule] := Block[{$insideManagedCalculation=True,$Assumptions=Lookup[$BG[tag],"Assumptions",True]},
+ Module[{b=$BG[tag],mat,lower,r,fun,inv,metric,other,known,requested,status},
+  status=backgroundExpressionGuard[tag,input];If[FailureQ[status],Return[status]];
   metric=b["Metric"];mat=If[VectorQ[input],DiagonalMatrix[input],input];
+  status=backgroundExpressionGuard[tag,mat];If[FailureQ[status],Return[status]];
+  status=metricCoordinateInputGuard[b,mat];If[FailureQ[status],Return[status]];
   fun=CVSimplify/.Join[{opts},Options[MetricInBasis]];
   inv=Inverse/.Join[{opts},Options[MetricInBasis]];
   lower=If[basis===-b["Basis"],mat,guard[fun[Inverse[mat]]]];
   If[lower===$Failed,Return[failure["MetricAssignment","The contravariant metric could not be inverted."]]];
+  status=backgroundExpressionGuard[tag,lower];If[FailureQ[status],Return[status]];
   r=SetCMetricSystem[tag,lower,Assumptions->Lookup[b,"Assumptions",True],ComputeOnSet->None];
   If[FailureQ[r],Return[r]];
   (* Preserve an already identical native group. An inverse requested but
@@ -1382,9 +1463,9 @@ captureManagedMetricArray[tag_,basis_,input_,opts___Rule] := Block[{$insideManag
   If[basis===b["Basis"]||TrueQ[inv],
    known=guard[ToValues[ComponentArray[metric,{basis,basis}],metric]];
    other=If[TrueQ[inv],guard[ToValues[ComponentArray[metric,{-basis,-basis}],metric]],None];
-   requested=If[TrueQ[inv],guard[fun[Inverse[mat]]],None];
+   requested=If[TrueQ[inv],guard[Block[{$Assumptions=geometryAssumptions[$BG[tag]]},fun[Inverse[mat]]]],None];
    If[known=!=mat||other=!=requested,
-    r=guard[MetricInBasis[metric,basis,mat,Inverse->inv,CVSimplify->fun]];
+    r=guard[Block[{$Assumptions=geometryAssumptions[$BG[tag]]},MetricInBasis[metric,basis,mat,Inverse->inv,CVSimplify->fun]]];
     If[r===$Failed,Return[failure["MetricAssignment","The native metric inverse assignment failed."]]];
     recordNativeMetricState[tag];Return[r]]];
   recordNativeMetricState[tag];
@@ -1395,8 +1476,10 @@ managedMetricComponentQ[tag_,expr_] := Module[{b=Lookup[$BG,tag,<||>],signs},
  signs=managedPrimaryIndices[b,expr,CIndexQ];
  MemberQ[{{-1,-1},{1,1}},signs]
 ];
-captureManagedMetricComponent[tag_,expr_,input_,operation_:ComponentValue] := Block[{$insideManagedCalculation=True},
- Module[{b=$BG[tag],metric,signs,basis,stage,r,mat},
+captureManagedMetricComponent[tag_,expr_,input_,operation_:ComponentValue] := Block[{$insideManagedCalculation=True,$Assumptions=Lookup[$BG[tag],"Assumptions",True]},
+ Module[{b=$BG[tag],metric,signs,basis,stage,r,mat,status},
+  status=backgroundExpressionGuard[tag,input];If[FailureQ[status],Return[status]];
+  status=metricCoordinateInputGuard[b,input];If[FailureQ[status],Return[status]];
   r=backgroundNativeSetGuard[b];If[FailureQ[r],Return[r]];
   metric=b["Metric"];signs=managedPrimaryIndices[b,expr,CIndexQ];basis=First[signs] b["Basis"];
   If[!nativeGeometryRulePresentQ["Metric"[-1,-1],geometryNativeData[b]],
@@ -1412,6 +1495,7 @@ captureManagedMetricComponent[tag_,expr_,input_,operation_:ComponentValue] := Bl
   ]]];
   If[stage===$Failed||!MatchQ[stage,{_Rule,_List}],Return[failure["MetricInput","The native component assignment could not be staged."]]];
   mat=Last[stage];
+  status=backgroundExpressionGuard[tag,mat];If[FailureQ[status],Return[status]];
   If[!FreeQ[mat,metric],Return[failure["MetricInput","The staged metric is incomplete."]]];
   r=Block[{$CVSimplify=If[operation===HeldComponentValue,Identity,$CVSimplify]},
    captureManagedMetricArray[tag,basis,mat,CVSimplify->managedReadPolicy[b]]];
@@ -1441,12 +1525,16 @@ vanishingOwnedFieldQ[tag_,head_,rank_] := Module[{b=$BG[tag],fs},
 nativeFieldWrite[operation_,expr_,value_] := With[{e=expr},operation[e,value]];
 SetAttributes[heldManagedLiteralQ,HoldAllComplete];
 heldManagedLiteralQ[tag_,e_] := heldManagedSyntaxQ[tag,e] &&
- SameQ[HoldComplete[e],With[{v=e},HoldComplete[v]]] &&
+ (MatchQ[HoldComplete[e],HoldComplete[_[]]]||
+  SameQ[HoldComplete[e],With[{v=e},HoldComplete[v]]]) &&
  !nativeSetActiveQ[Head[e]];
 SetAttributes[heldManagedSyntaxQ,HoldAllComplete];
 heldManagedSyntaxQ[tag_,e_] := Module[{b=Lookup[$BG,tag,<||>]},
  !TrueQ[$insideManagedCalculation]&&!TrueQ[$insideNativePrintGuard]&&KeyExistsQ[b,"Basis"]&&
- With[{bb=b["Basis"]},MatchQ[HoldComplete[e],HoldComplete[_[(LI[_Integer?Positive]|{_Integer,bb}|{_Integer,-bb})...]]]]
+ With[{bb=b["Basis"]},
+  MatchQ[HoldComplete[e],HoldComplete[_[]]]||
+   MatchQ[HoldComplete[e],HoldComplete[_[(LI[_Integer?Positive]|{_Integer,bb}|{_Integer,-bb})...]]]
+ ]
 ];
 (* Native ValID deletion dispatches through DeleteTensorValues[head,bases].
    Only a registered source group is an authoritative input deletion.
@@ -1493,8 +1581,9 @@ installManagedFieldSyntax[tag_,head_Symbol,rank_Integer] := If[!vanishingOwnedFi
 ]];
 
 Options[RegisterProfile]=Options[SetFieldComponents];
-RegisterProfile[tag_String,name_String] := Module[{b=background[tag],profiles},
+RegisterProfile[tag_String,name_String] := Module[{b=background[tag],profiles,status},
   If[FailureQ[b],Return[b]];
+  status=backgroundExpressionGuard[tag,b["FieldComponents"]];If[FailureQ[status],Return[status]];
   If[StringTrim[name]==="" || b["FieldComponents"]===<||>,Return[failure["Profile","Choose a nonempty name and assign at least one field first."]]];
   profiles=Append[Lookup[b,"FieldProfiles",<||>],name->b["FieldComponents"]];
   put[tag,<|"FieldProfiles"->profiles|>];profiles[name]
@@ -1533,7 +1622,7 @@ prepareFieldConfigurations[tag_, expr_] := Module[{b = $BG[tag], atoms, fs, reco
     If[records =!= {} && fs["Rank"] > 0,
       init = Head[atom] @@ Join[Select[List @@ atom, MatchQ[#, _LI] &],
         MapThread[{#1 #2, #2 b["Basis"]} &, {indicesFor[b, fs["Rank"]], First[records]["IndexPositions"]}]];
-      result = If[SameQ[Last /@ DeleteCases[List@@atom,_LI],Last /@ DeleteCases[List@@init,_LI]],Null,guard[Block[{$insideManagedCalculation=True},ChangeComponents[atom, init]]]];
+      result = If[SameQ[Last /@ DeleteCases[List@@atom,_LI],Last /@ DeleteCases[List@@init,_LI]],Null,guard[Block[{$insideManagedCalculation=True,$Assumptions=geometryAssumptions[b]},ChangeComponents[atom, init]]]];
       If[result === $Failed, Return[failure["FieldVariance", "Could not change the field index configuration."]]]
     ], {atom, atoms}]; Null
 ];
@@ -1587,7 +1676,9 @@ ToComponents[tag_String, input_, OptionsPattern[]] := Module[
     inds = List @@ PortExpression[tag, IndexList @@ inds];
     If[Sort[inds] =!= Sort[actual], Return[failure["FreeIndices", "The specified indices must match all free indices exactly."]]]];
   If[output==="CTensor" && (inds==={} || !AllTrue[inds,AIndexQ] || !TrueQ[WeightOf[ex]===0]),Return[failure["ComponentOutput","CTensor output requires positive rank, abstract free indices and zero tensor weight."]]];
-  geometry = ComputeGeometry[tag, geometryNeeded[b, ex], CVSimplify -> OptionValue[CVSimplify]];
+  ass = Replace[OptionValue[Assumptions], Automatic :> Lookup[b, "Assumptions", True]];
+  ass=profileForBackground[tag,ass,b];If[FailureQ[ass],Return[ass]];
+  geometry = ComputeGeometry[tag, geometryNeeded[b, ex], CVSimplify -> OptionValue[CVSimplify],Assumptions->ass];
   If[FailureQ[geometry], Return[geometry]];
   ex=expandConnections[tag,ex];If[FailureQ[ex],Return[ex]];
   If[(OptionValue[Components]===All||rec===None) && MatchQ[ex,_[__]],fieldRecord=directFieldRecord[$BG[tag],ex]];
@@ -1626,7 +1717,6 @@ ToComponents[tag_String, input_, OptionsPattern[]] := Module[
    If[FailureQ[result],Return[result]]];
   arr = guard[resolveValues[traceValues[arr]]];
   If[arr === $Failed, Return[failure["ComponentValues", "xCoba could not evaluate component values."]]];
-  ass = Replace[OptionValue[Assumptions], Automatic :> Lookup[b, "Assumptions", True]];
   If[rec=!=None,
     If[!FreeQ[arr,h_[___] /; xTensorQ[h] && !MemberQ[b["Coordinates"],h]],
       Return[failure["ChartComponents","Supply field components before changing charts."]]];
@@ -1646,7 +1736,11 @@ ToComponents[tag_String, input_, OptionsPattern[]] := Module[
 (* Only the previously unsupported unary native form is extended; explicit bases remain native. *)
 ToCTensor[expr_] /; StringQ[notationOwner[expr]] && FreeQ[expr,_CTensor] && !AtomQ[expr] :=
   ToComponents[expr,Output->"CTensor"];
-ToBasisOf[tag_String, expr_] := Module[{b = background[tag]}, If[FailureQ[b], Return[b]]; If[!KeyExistsQ[b,"Basis"],Return[failure["NoChart","Define the chart before converting to its basis."]]]; guard[TraceBasisDummy[ToBasis[b["Basis"]][expr]]]];
+ToBasisOf[tag_String, expr_] := Module[{b=background[tag],status},If[FailureQ[b],Return[b]];
+ status=backgroundExpressionGuard[tag,expr];If[FailureQ[status],Return[status]];
+ If[!KeyExistsQ[b,"Basis"],Return[failure["NoChart","Define the chart before converting to its basis."]]];
+ guard[TraceBasisDummy[ToBasis[b["Basis"]][expr]]]
+];
 ToValuesOf[tag_String, expr_] := Module[{ex = ToBasisOf[tag, expr]}, If[FailureQ[ex], ex, guard[ToValues[ex]]]];
 
 zeroCheck[expr_, ass_] := Module[{simp = Simplify[expr, Assumptions -> ass]},
@@ -1925,7 +2019,10 @@ SetXPlorerPreferences[assoc_Association] := Module[{n = KeyTake[assoc,Keys[$nota
   If[!validNotation[n],Return[failure["Notation","Unknown derivative style."]]];
   If[AllTrue[Values[p], validLabelQ[#] || MatchQ[#, {_String,_String}] &],
   $PresentationPreferences = p; $sessionNotation = n; updatePrintHook[]; assoc, failure["Presentation", "Defaults must be strings or connection marker pairs."]]];
-RegisterTheory["Presentation", assoc_Association] := ($Theory["Presentation"] = assoc; $Theory);
+RegisterTheory["Presentation", assoc_Association] := Module[{candidate=Join[$Theory,<|"Presentation"->assoc|>],status},
+ status=theoryExpressionGuard[candidate];If[FailureQ[status],Return[status]];
+ $Theory=candidate;$Theory
+];
 BackgroundObject[tag_String, key_String] := Module[{b = background[tag]},
   If[FailureQ[b], Return[b]];
   If[KeyExistsQ[b["Field"], key], b["Field"][key]["NewHead"], If[KeyExistsQ[Lookup[b,"Connections",<||>],key],ConnectionOf[tag,key],getter[tag,key]]]
@@ -1967,9 +2064,21 @@ hasGeneratedIndexQ[e_] := !FreeQ[e, i_Symbol /; StringContainsQ[SymbolName[i],"$
 automaticView[e_List] := automaticView /@ e;
 automaticView[Row[items_List, rest___]] := Row[automaticView /@ items, rest];
 automaticView[Grid[items_List, rest___]] := Grid[automaticView[items], rest];
-notationOwner[e_] := Module[{owners},
-  owners=Select[Keys[$BG],Function[t,!FreeQ[e,s_Symbol /; Context[s] === $BG[t]["Context"]]]];
-  If[Length[owners]===1,First[owners],None]
+(* Ownership is independent of formatting and includes heads, indices and held rules.
+   Shared constants and source-manifold symbols have no managed owner. *)
+expressionOwners[e_] := Module[{contexts,scan},
+  (* SparseArray is opaque to ordinary structural traversal; inspect its explicit values too. *)
+  scan=Replace[e,s_SparseArray:>Normal[s],{0,Infinity}];
+  contexts=DeleteDuplicates[Cases[With[{v=scan},HoldComplete[v]],ss_Symbol:>Context[ss],Infinity,Heads->True]];
+  Select[Keys[$BG],MemberQ[contexts,$BG[#]["Context"]]&]
+];
+notationOwner[e_] := Module[{owners=expressionOwners[e]},If[Length[owners]===1,First[owners],None]];
+backgroundExpressionGuard[tag_,expr_] := Module[{owners=expressionOwners[expr],foreign},
+  foreign=DeleteCases[owners,tag];
+  If[foreign==={},Null,failure["ForeignBackground","The expression contains objects of another managed background. Use the original source expression to specialize independently.",<|"Target"->tag,"Owners"->owners,"ForeignOwners"->foreign|>]]
+];
+theoryExpressionGuard[expr_] := Module[{owners=expressionOwners[expr]},
+  If[owners==={},Null,failure["ForeignBackground","The registered source theory contains objects owned by an active background. Use source xAct objects or explicitly evaluated snapshots.",<|"Owners"->owners|>]]
 ];
 notationSettings[tag_] := Join[$notationDefaults,$sessionNotation,
   If[StringQ[tag],Lookup[$BG[tag],"Notation",<||>],<||>]];
@@ -2049,26 +2158,47 @@ objectLabelPlan[e_,a_] := Module[{symbols,plan=<||>,b,settings,rec,chart,local,o
    ],KeyTake[labelHeadRecords[b],symbols]]
  ],$BG];plan
 ];
+(* A named component index reads PrintAs of its coordinate as a string.
+   Leave coordinate metadata untouched and label only the displayed scalar
+   InterpretationBox, after native index formatting. Component-index names
+   themselves stay native; the owning tensor supplies the background label. *)
 applyObjectLabel[h_,rec_] := Module[{label=rec["Label"],base,markers},
  If[CovDQ[h],markers=SymbolOfCovD[h];
-   With[{hh=h,mm={RowBox[{First[markers],RowBox[{"(",label,")"}]}],labelBox[Last[markers],label,False]}},SymbolOfCovD[hh]^=mm],
-   base=PrintAs[h];With[{hh=h,bb=labelBox[base,label,rec["Coordinate"]]},PrintAs[hh]^=bb]]
+   With[{hh=h,mm={First[markers]<>"("<>label<>")",labelBox[Last[markers],label,False]}},SymbolOfCovD[hh]^=mm],
+   base=PrintAs[h];With[{hh=h,bb=labelBox[base,label,False]},PrintAs[hh]^=bb]]
 ];
-labelledNotationBoxes[e_,a_] := Module[{plan=If[KeyExistsQ[a,"ResolvedObjectLabels"],a["ResolvedObjectLabels"],objectLabelPlan[e,a]]},
+coordinateLabelRule[box_,coords_] := Module[{head=Head[box[[2]]],part,replacement},
+ part=Replace[box[[1]],{StyleBox[base_,opts___]:>With[{v=labelBox[base,coords[head]["Label"],True]},StyleBox[v,opts]],other_:>labelBox[other,coords[head]["Label"],True]}];
+ replacement=With[{p=part},ReplacePart[box,1->p]];
+ Rule[box,replacement]
+];
+labelCoordinates[boxes_,coords_] := Module[{targets,rules},
+ If[coords===<||>,Return[boxes]];
+ targets=DeleteDuplicates@Cases[boxes,bb:InterpretationBox[_,h_Symbol[],___]/;KeyExistsQ[coords,h]:>bb,{0,Infinity}];
+ rules=coordinateLabelRule[#,coords]& /@ targets;
+ boxes/.rules
+];
+labelledNotationBoxes[e_,a_] := Module[{plan=If[KeyExistsQ[a,"ResolvedObjectLabels"],a["ResolvedObjectLabels"],objectLabelPlan[e,a]],coords,other,boxes},
  If[plan===<||>,Return[notationBoxes[e,a]]];
- With[{heads=Keys[plan]},Internal`InheritedBlock[heads,KeyValueMap[applyObjectLabel,plan];notationBoxes[e,a]]]
+ coords=Select[plan,TrueQ[#["Coordinate"]]&];other=KeyDrop[plan,Keys[coords]];
+ boxes=If[other===<||>,notationBoxes[e,a],With[{heads=Keys[other]},Internal`InheritedBlock[heads,KeyValueMap[applyObjectLabel,other];notationBoxes[e,a]]]];
+ labelCoordinates[boxes,coords]
 ];
 nativeBoxes[e_] := With[{ex=e},MakeBoxes[ex,StandardForm]];
-notationAtom /: MakeBoxes[notationAtom[b_, original_], StandardForm] := b;
-notationAtom /: MakeBoxes[notationAtom[b_, original_], TraditionalForm] := b;
-notationDisplayTree[e_,a_] := Which[
-  MatchQ[e,Derivative[__][_][__]] && a["PartialStyle"]=!="Native",
-    notationAtom[notationBoxes[e,a],e],
-  MatchQ[e,_?CovDQ[_][_]] && a["CovariantStyle"]=!="Native",
-    notationAtom[notationBoxes[e,a],e],
-  AtomQ[e] || xTensorQ[Head[e]] || FreeQ[e,Derivative|_?CovDQ],e,
-  MemberQ[{Plus,Times,Power,Equal,List},Head[e]],Map[notationDisplayTree[#,a]&,e],
-  True,notationAtom[RowBox[{nativeBoxes[Head[e]],"[",RowBox[Riffle[notationBoxes[#,a]& /@ (List@@e),","]],"]"}],e]
+(* Build a pure Wolfram arithmetic skeleton from temporary scalar leaves. Do not mix
+   inert box wrappers with indexed xAct tensors inside a Times/Plus expression:
+   xTensor's formatting and index validation can interpret the wrapper as a tensor. *)
+notationComposeBoxes[e_,a_] := Module[{rules={},leaf,walk,tree},
+  leaf[b_] := Module[{token},AppendTo[rules,nativeBoxes[token]->b];token];
+  walk[x_] := Which[
+    NumberQ[x],x,
+    MemberQ[{Plus,Times,Power,Equal,List},Head[x]],Map[walk,x],
+    MatchQ[x,Derivative[__][_][__]] && a["PartialStyle"]=!="Native",leaf[notationBoxes[x,a]],
+    MatchQ[x,_?CovDQ[_][_]] && a["CovariantStyle"]=!="Native",leaf[notationBoxes[x,a]],
+    AtomQ[x] || xTensorQ[Head[x]] || FreeQ[x,Derivative|_?CovDQ],leaf[nativeBoxes[x]],
+    True,leaf[RowBox[{nativeBoxes[Head[x]],"[",RowBox[Riffle[notationBoxes[#,a]& /@ (List@@x),","]],"]"}]]
+  ];
+  tree=walk[e];nativeBoxes[tree]/.rules
 ];
 notationGroup[e_,b_] := If[Head[e]===Plus || Head[e]===Times || Head[e]===Equal,RowBox[{"(",b,")"}],b];
 (* TeX is generated from presentation boxes, not private symbol names.
@@ -2108,7 +2238,7 @@ notationBoxes[e_,a_] := Module[{orders,args,fn,n,terms,den,body,mark,ix,h=Head[e
   (* Delegate operator precedence, signs, fractions and powers to Mathematica.
      Only the display copy contains inert box atoms. The InterpretationBox
      and Normal retain the original mathematical expression. *)
-  nativeBoxes[notationDisplayTree[e,a]]
+  notationComposeBoxes[e,a]
 
 ];
 
@@ -2262,7 +2392,8 @@ invalidateResults[tag_] := If[KeyExistsQ[$BG,tag],put[tag,<|"DataRevision"->Look
 
 (* Named derivatives keep the primary Levi-Civita workflow unchanged. *)
 Options[AddConnection]={SymbolOfCovD->Automatic};
-RegisterTheory["Connection",key_String,source_Symbol,opts___Rule] := Module[{a=Association[opts],spec},
+RegisterTheory["Connection",key_String,source_Symbol,opts___Rule] := Module[{a=Association[opts],spec,status},
+ status=theoryExpressionGuard[source];If[FailureQ[status],Return[status]];
  If[!CovDQ[source] || Complement[Keys[a],{SymbolOfCovD}]=!={},Return[failure["Connection","Register an existing xAct covariant derivative; only SymbolOfCovD may override presentation here."]]];
  spec=<|"Head"->source,"SymbolOfCovD"->Lookup[a,SymbolOfCovD,SymbolOfCovD[source]]|>;
  $Theory["Connections"]=Join[Lookup[$Theory,"Connections",<||>],<|key->spec|>];$Theory
@@ -2338,10 +2469,72 @@ externalRelativeHeads[b_] := Module[{cds=managedDerivativeHeads[b],allowed},
 Options[SetConnectionComponents]={ReferenceConnection->"Coordinates",Assumptions->Automatic};
 primaryGamma[tag_] := Module[{b=$BG[tag],ii,rr},
  If[!KeyExistsQ[b,"MetricMatrix"],Return[failure["NoMetricComponents","Assign metric components first."]]];
- rr=ComputeGeometry[tag,{"Christoffel"}];If[FailureQ[rr],Return[rr]];
+ rr=ComputeGeometry[tag,{"Christoffel"},CVSimplify->managedReadPolicy[b],Assumptions->geometryAssumptions[b]];If[FailureQ[rr],Return[rr]];
  ii=indicesFor[b,3];resolveValues[ComponentArray[Christoffel[b["CovD"],PDOfBasis[b["Chart"]]][{ii[[1]],b["Basis"]},{-ii[[2]],-b["Basis"]},{-ii[[3]],-b["Basis"]}]]]
 ];
-connectionGamma[tag_,rec_] := If[rec["Reference"]==="Coordinates",rec["Values"],rec["Values"]+primaryGamma[tag]];
+primaryGammaFromMetric[b_,mat_,ass_] := Module[{n=b["Dimension"],coords=coordinateValues[b],inv,gamma},
+  inv=guard[Inverse[mat]];
+  If[inv===$Failed,Return[failure["ConnectionPreflight","The proposed metric inverse could not be evaluated."]]];
+  gamma=guard[Table[
+    1/2 Sum[inv[[mu,sigma]](
+      D[mat[[sigma,rho]],coords[[nu]]] +
+      D[mat[[sigma,nu]],coords[[rho]]] -
+      D[mat[[nu,rho]],coords[[sigma]]]),{sigma,n}],
+    {mu,n},{nu,n},{rho,n}]];
+  If[gamma===$Failed,Return[failure["ConnectionPreflight","The proposed primary connection could not be evaluated."]]];
+  guard[Simplify[gamma,Assumptions->ass]]
+];
+connectionGamma[tag_,rec_,primary_:Automatic] := If[rec["Reference"]==="Coordinates",rec["Values"],
+  rec["Values"]+If[primary===Automatic,primaryGamma[tag],primary]];
+preflightConnectionMetricChange[tag_,mat_,ass_] := Module[
+  {b=$BG[tag],records=Lookup[$BG[tag],"ConnectionComponents",<||>],primary=Automatic,n,coords,key,rec,cc,gamma,res,check,outcome},
+  If[records===<||>,Return[Null]];
+  n=b["Dimension"];coords=coordinateValues[b];
+  If[AnyTrue[Values[records],#["Reference"]==="Primary"&],
+    primary=primaryGammaFromMetric[b,mat,ass];If[FailureQ[primary],Return[primary]]];
+  (* Return inside Do exits the iterator, not this surrounding Module.
+     Throw/Catch makes every failed preflight abort the whole validation. *)
+  outcome=Catch[
+    Do[
+      rec=records[key];cc=ConnectionOf[tag,key];
+      If[FailureQ[cc],Throw[cc,"ConnectionMetricPreflight"]];
+      gamma=connectionGamma[tag,rec,primary];
+      If[!TorsionQ[cc],
+        check=arrayZeroCheck[gamma-Transpose[gamma,{1,3,2}],ass];
+        If[check["Status"]=!="Passed",
+          Throw[failure["ConnectionTorsion",
+            "The proposed metric would violate the declared zero torsion of connection "<>key<>".",
+            <|"Connection"->key,"Status"->check["Status"],"Residual"->check["Residual"]|>],
+            "ConnectionMetricPreflight"]]
+      ];
+      If[MetricOfCovD[cc]=!=Null,
+        res=Table[D[mat[[i,j]],coords[[k]]]-
+          Sum[gamma[[l,k,i]]mat[[l,j]]+gamma[[l,k,j]]mat[[i,l]],{l,n}],
+          {k,n},{i,n},{j,n}];
+        check=arrayZeroCheck[res,ass];
+        If[check["Status"]=!="Passed",
+          Throw[failure["ConnectionMetricCompatibility",
+            "The proposed metric is incompatible with the stored coefficients of connection "<>key<>".",
+            <|"Connection"->key,"Status"->check["Status"],"Residual"->check["Residual"]|>],
+            "ConnectionMetricPreflight"]]
+      ];
+      If[!CurvatureQ[cc],
+        res=Table[D[gamma[[d,j,c]],coords[[i]]]-D[gamma[[d,i,c]],coords[[j]]]+
+          Sum[gamma[[d,i,l]]gamma[[l,j,c]]-gamma[[d,j,l]]gamma[[l,i,c]],{l,n}],
+          {i,n},{j,n},{c,n},{d,n}];
+        check=arrayZeroCheck[res,ass];
+        If[check["Status"]=!="Passed",
+          Throw[failure["ConnectionCurvature",
+            "The proposed metric would violate the declared flatness of connection "<>key<>".",
+            <|"Connection"->key,"Status"->check["Status"],"Residual"->check["Residual"]|>],
+            "ConnectionMetricPreflight"]]
+      ],
+      {key,Keys[records]}];
+    Null,
+    "ConnectionMetricPreflight"
+  ];
+  If[FailureQ[outcome],outcome,Null]
+];
 storeConnection[tag_,key_,rec_] := Module[{b=$BG[tag],cc=ConnectionOf[tag,key],ii,tensor,vals,r},
  vals=connectionGamma[tag,rec];If[FailureQ[vals],Return[vals]];
  ii=indicesFor[b,3];tensor=Christoffel[cc,PDOfBasis[b["Chart"]]][{ii[[1]],b["Basis"]},{-ii[[2]],-b["Basis"]},{-ii[[3]],-b["Basis"]}];
@@ -2354,16 +2547,17 @@ replayConnections[tag_] := Module[{b=$BG[tag],r},
  If[AnyTrue[r,FailureQ],First@Select[r,FailureQ],Null]
 ];
 SetConnectionComponents[tag_String,key_String,input_,OptionsPattern[]] := Module[
- {b=background[tag],cc,vals,ref=OptionValue[ReferenceConnection],ass,rec,gamma,n,coords,res,mat,curv,r,old},
+ {b=background[tag],cc,vals,ref=OptionValue[ReferenceConnection],ass,rec,gamma,n,coords,res,mat,curv,r,old,status},
  If[FailureQ[b],Return[b]];
  cc=ConnectionOf[tag,key];If[FailureQ[cc],Return[cc]];
  If[key==="Primary",Return[failure["PrimaryConnection","Set the primary connection through the metric matrix."]]];
  If[!KeyExistsQ[b,"MetricMatrix"],Return[failure["NoMetricComponents","Define coordinates and metric components first."]]];
  r=backgroundNativeSetGuard[b];If[FailureQ[r],Return[r]];
  If[!MemberQ[{"Coordinates","Primary"},ref],Return[failure["ConnectionReference","Choose Coordinates or Primary."]]];
- vals=profile[input,b];n=b["Dimension"];
+ vals=profileForBackground[tag,input,b];If[FailureQ[vals],Return[vals]];n=b["Dimension"];
  If[Dimensions[vals]=!={n,n,n},Return[failure["ConnectionDimensions","Use an array with slots {upper output, lower derivative, lower input}."]]];
  ass=Replace[OptionValue[Assumptions],Automatic:>Lookup[b,"Assumptions",True]];
+ status=backgroundExpressionGuard[tag,ass];If[FailureQ[status],Return[status]];
  rec=<|"Values"->vals,"Reference"->ref|>;gamma=connectionGamma[tag,rec];
  If[!TorsionQ[cc] && arrayZeroCheck[gamma-Transpose[gamma,{1,3,2}],ass]["Status"]=!="Passed",Return[failure["ConnectionTorsion","The supplied coefficients violate the declared zero torsion."]]];
  coords=coordinateValues[b];
@@ -2440,7 +2634,8 @@ refreshRules[tag_,updates_Association] := Module[{old=$BG[tag],next,eff},
  put[tag,Join[updates,<|"SpecializationRules"->eff|>]];
  If[!SameQ[eff,old["SpecializationRules"]],invalidateResults[tag]];eff
 ];
-ReplaceRules[tag_String,rules_List] := Module[{b=background[tag]},If[FailureQ[b],Return[b]];
+ReplaceRules[tag_String,rules_List] := Module[{b=background[tag],status},If[FailureQ[b],Return[b]];
+ status=backgroundExpressionGuard[tag,rules];If[FailureQ[status],Return[status]];
  If[!AllTrue[rules,MatchQ[#,_Rule|_RuleDelayed]&],Return[failure["Rules","Supply a list of rules."]]];
  refreshRules[tag,<|"IndividualRules"->rules,"ActiveRuleGroups"->{}|>]
 ];
@@ -2454,7 +2649,8 @@ RemoveRules[tag_String,positions_List] := Module[{b=background[tag],groups,names
  manual=removeRulePositions[individualRules[b],Select[positions,#>offset&]-offset];
  refreshRules[tag,<|"RuleGroups"->groups,"IndividualRules"->manual|>]
 ];
-SetRuleGroup[tag_String,name_String,rules_List] := Module[{b=background[tag],a},If[FailureQ[b],Return[b]];
+SetRuleGroup[tag_String,name_String,rules_List] := Module[{b=background[tag],a,status},If[FailureQ[b],Return[b]];
+ status=backgroundExpressionGuard[tag,rules];If[FailureQ[status],Return[status]];
  If[StringTrim[name]==="" || !AllTrue[rules,MatchQ[#,_Rule|_RuleDelayed]&],Return[failure["Rules","Supply a nonempty group name and a list of rules."]]];
  a=Join[Lookup[b,"RuleGroups",<||>],<|name->rules|>];refreshRules[tag,<|"RuleGroups"->a|>];a
 ];
@@ -2483,7 +2679,8 @@ RemoveRuleGroup[tag_String,name_String] := Module[{b=background[tag],a,names},If
  names=DeleteCases[Lookup[b,"ActiveRuleGroups",{}],name];
  refreshRules[tag,<|"RuleGroups"->KeyDrop[a,name],"ActiveRuleGroups"->names|>];Null
 ];
-SaveResult[tag_String,key_String,value_] := Module[{b=background[tag]},If[FailureQ[b],Return[b]];
+SaveResult[tag_String,key_String,value_] := Module[{b=background[tag],status},If[FailureQ[b],Return[b]];
+ status=backgroundExpressionGuard[tag,value];If[FailureQ[status],Return[status]];
  put[tag,<|"SavedResults"->Join[Lookup[b,"SavedResults",<||>],<|key->value|>]|>];value
 ];
 ResultOf[tag_String,key_String] := Module[{b=background[tag]},If[FailureQ[b],b,
@@ -2493,6 +2690,7 @@ ResultOf[tag_String,key_String] := Module[{b=background[tag]},If[FailureQ[b],b,
 recipeObjects[b_] := Join[managedObjects[b],KeyTake[b,{"Christoffel","Torsion","Riemann","Ricci","RicciScalar","Einstein","Weyl","TFRicci","Kretschmann","Epsilon","DetMetric"}],
  Association@Flatten@KeyValueMap[Function[{key,rec},KeyValueMap[("Connection:"<>key<>":"<>#1 -> #2)&,rec["Geometry"]]],Lookup[b,"Connections",<||>]]];
 ReconstructionData[tag_String] := Module[{b=background[tag],inputs,r},If[FailureQ[b],Return[b]];
+ r=backgroundExpressionGuard[tag,b];If[FailureQ[r],Return[r]];
  r=backgroundNativeSetGuard[b];If[FailureQ[r],Return[r]];
  inputs=Association@KeyValueMap[Function[{key,fs},key -> (KeyDrop[#,"Head"]& /@ Select[Values[b["FieldComponents"]],#["Head"]===fs["NewHead"]&])],b["Field"]];
  Join[KeyTake[b,{"Theory","Signature","SymbolSuffix","DisplayIndices","CoordinateLabels","Coordinates","NativeCoordinateSyntax","MetricMatrix","Assumptions","SpecializationRules","IndividualRules","RuleGroups","ActiveRuleGroups","PresentationOverrides","Notation","ObjectLabelOverrides","ChartNotation","ConnectionComponents","FieldProfiles"}],
@@ -2500,9 +2698,11 @@ ReconstructionData[tag_String] := Module[{b=background[tag],inputs,r},If[Failure
   "RelativeHeads"->relativeHeads[b]|>]
 ];
 recipeDeclarations[labels_,native_] := If[TrueQ[native],(Symbol["xPlorer`CoordinateDeclarations`"<>#][]& /@ labels),labels];
-RecreateBackground[tag_String,recipe_Association] := Module[{b,r,old,new,rules,coords,inputs,source,result,relative,chartRules},
+RecreateBackground[tag_String,recipe_Association] := Module[{b,r,old,new,rules,coords,inputs,source,result,relative,chartRules,owners,foreign,status,profiles,groups,specialization,individual},
  If[KeyExistsQ[$BG,tag],Return[failure["BackgroundExists","Choose an unused tag or delete the old background first."]]];
  If[Lookup[recipe,"RecipeVersion",None]=!=1 || !AssociationQ[Lookup[recipe,"Theory",None]],Return[failure["Recipe","Supply ReconstructionData captured before deletion."]]];
+ owners=expressionOwners[recipe];foreign=DeleteCases[owners,Lookup[recipe,"OriginalTag",None]];
+ If[foreign=!={},Return[failure["ForeignBackground","The reconstruction recipe contains objects from another active background.",<|"Target"->tag,"OriginalTag"->Lookup[recipe,"OriginalTag",None],"Owners"->owners,"ForeignOwners"->foreign|>]]];
  relative=Lookup[recipe,"RelativeHeads",{}];
  If[AnyTrue[relative,(!FreeQ[Lookup[recipe,"SpecializationRules",{}],#] || !FreeQ[Lookup[recipe,"RuleGroups",<||>],#])&],
   Return[failure["RecipeScope","Reconstruction of rules on relative-connection tensor heads is not supported; rewrite them using named connections first."]]];
@@ -2534,7 +2734,10 @@ RecreateBackground[tag_String,recipe_Association] := Module[{b,r,old,new,rules,c
  If[AnyTrue[Flatten[result],FailureQ],Return[First@Select[Flatten[result],FailureQ]]];
  result=KeyValueMap[SetConnectionComponents[tag,#1,#2["Values"]/.rules,ReferenceConnection->#2["Reference"]]&,Lookup[recipe,"ConnectionComponents",<||>]];
  If[AnyTrue[result,FailureQ],Return[First@Select[result,FailureQ]]];
- put[tag,<|"FieldProfiles"->Map[Function[records,Association[(fieldRecordKey[#]->#)& /@ (Values[records]/.rules)]],Lookup[recipe,"FieldProfiles",<||>]],"RuleGroups"->(Lookup[recipe,"RuleGroups",<||>]/.rules),"SpecializationRules"->(Lookup[recipe,"SpecializationRules",{}]/.rules),"IndividualRules"->(individualRules[recipe]/.rules),
+ profiles=Map[Function[records,Association[(fieldRecordKey[#]->#)& /@ (Values[records]/.rules)]],Lookup[recipe,"FieldProfiles",<||>]];
+ groups=Lookup[recipe,"RuleGroups",<||>]/.rules;specialization=Lookup[recipe,"SpecializationRules",{}]/.rules;individual=individualRules[recipe]/.rules;
+ status=backgroundExpressionGuard[tag,{profiles,groups,specialization,individual}];If[FailureQ[status],Return[status]];
+ put[tag,<|"FieldProfiles"->profiles,"RuleGroups"->groups,"SpecializationRules"->specialization,"IndividualRules"->individual,
    "ActiveRuleGroups"->Lookup[recipe,"ActiveRuleGroups",{}],"Notation"->Lookup[recipe,"Notation",<||>],"ObjectLabelOverrides"->KeyTake[Association[Normal[Lookup[recipe,"ObjectLabelOverrides",<||>]]/.rules],Keys[labelHeadRecords[$BG[tag]]]],"ChartNotation"->Lookup[recipe,"ChartNotation",<||>]|>];
  updatePrintHook[];$BG[tag]
 ];

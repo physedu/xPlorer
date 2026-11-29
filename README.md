@@ -1,8 +1,4 @@
-# xPlorer
-
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
-
-**First public beta candidate: 1.0.0-beta.1.** The public beta release has not yet been published. The verified candidate files are available below.
+# xPlorer - Beta tester guide
 
 xPlorer is a Wolfram Language research package for theoretical physics and general relativity, built on xAct. It addresses a practical problem: after deriving tensor equations on an abstract manifold, how can the same theory be studied on different metrics, coordinate charts and field configurations without redefining all the tensors or restarting the Mathematica kernel?
 
@@ -20,43 +16,15 @@ xPlorer is not a new tensor algebra engine. It uses xTensor, xCoba and xPert for
 
 The intended audience is researchers and students already using Mathematica and xAct, particularly those comparing geometric backgrounds or specializing abstract field equations. This is experimental research software; feedback and reproducible bug reports are welcome.
 
-## Start here
+**Version:** 1.0.0-beta.1 (beta candidate). Install xAct separately: https://www.xact.es/. Mathematica 13.0+ is the declared minimum; the current automated validation uses Wolfram Language 15.0.1 and xAct 1.3.0. Earlier kernel versions have not all been tested.
 
-[Download the complete beta candidate ZIP](xPlorer-1.0.0-beta.1.zip) · [Paclet only](xPlorer-1.0.0-beta.1.paclet)
+## Getting started
 
-| Notebook | Purpose |
-| --- | --- |
-| [xPlorer_Install.nb](xPlorer_Install.nb) | Install, verify and uninstall the supplied paclet. |
-| [xPlorer_Workflow.nb](xPlorer_Workflow.nb) | Start here: A five-section tutorial: Einstein-scalar theory, registration and notation, scalar/vector/tensor components, metric perturbations on Minkowski and FLRW, and reusable profiles and charts. |
-| [xPlorer_API_Examples.nb](xPlorer_API_Examples.nb) | Advanced executable reference: detailed API options, affine connections, lifecycle and special cases. |
+Extract the complete ZIP and install xAct separately. Open **xPlorer_Install.nb** to install, verify or uninstall the supplied paclet. Then open **xPlorer_Workflow.nb** in a fresh kernel and choose Needs (installed) or Get (direct source). No installation is required for Get. Follow the five numbered sections; the main groups are folded and their subsections are open. The tutorial teaches xPlorer through an Einstein-scalar theory, tensor test fields, first-order gravitational waves on Minkowski and FLRW, and a quadratic wave-energy example. **xPlorer_API_Examples.nb** is the advanced reference.
 
-Install [xAct](https://www.xact.es/) separately. Use a fresh Mathematica kernel for either notebook. Keep the notebook beside xPlorer.wl in the release ZIP, or beside the Paclet directory in a repository checkout. Use xPlorer_Install.nb for installation or removal. Each scientific notebook begins with an introduction and two alternative loading cells: Needs for an installed paclet, or Get for direct source loading.
+## Installation options
 
-```wl
-Get[FileNameJoin[{NotebookDirectory[], "Paclet", "xPlorer.wl"}]];
-$XPlorerVersion
-```
-
-The declared minimum Mathematica version is 13.0; current automated checks use Wolfram 15.0.1 and xAct 1.3.0. Earlier kernel versions have not all been tested. The notebooks ship without precomputed results.
-
-## Main workflow
-
-```wl
-RegisterTheory["Metric", g];
-RegisterTheory["CovD", CD];
-RegisterTheory["Indices", {a,b,c,d,e,f,i,j}];
-RegisterTheory["Field", phi];
-RegisterTheory["Expression", "KG" -> kg];
-
-CreateBackground["Schwarzschild", SymbolSuffix -> "Schw"];
-DefineChart["Schwarzschild", {t[],r[],theta[],varphi[]}];
-
-MetricInBasis[gSchw, matrix];
-ComponentValue[phiSchw[], u[rSchw[]]];
-kgSchw // ToComponents
-```
-
-Here the source metric, derivative, field and equation must already be defined with xAct; matrix and u must be supplied by the user. The main Workflow contains all these definitions. Owned fields and charts can use native xCoba assignments, with managed primary-chart capture and native basis transformations. Unknown components stay unknown. Named rules and profiles allow exploration without recreating the geometry.
+Use the installation notebook, or install a downloaded paclet manually with PacletInstall. Restart the kernel and load it with Needs["xPlorer`"]. The expected version is 1.0.0-beta.1. Remove conflicting higher-numbered internal paclets or traditional Applications copies first. For direct source loading, keep xPlorer.wl beside the scientific notebooks. Never load two copies in the same kernel.
 
 ## Inspect your models
 
@@ -68,52 +36,36 @@ ShowBackground["Schwarzschild", "Fields"]
 
 The first call lists the studies in the current kernel; the others show the declared geometry, actual managed input values or a selected section. No new geometry is computed. Use BackgroundValue["Schwarzschild", "MetricMatrix"] for programmatic data access, or BackgroundObject for native xAct heads. 
 
-## Optional presentation
+## Presentation
 
 ```wl
 SetXPlorerPreferences[ShowObjectLabels -> True, PartialStyle -> "Fraction"];
-SetNotation["Schwarzschild", BackgroundLabel -> "S"];
-SetPresentation["Schwarzschild", phi, ShowObjectLabels -> False];
-kgSchw // PrettyExp[ShowObjectLabels -> True]
+CreateBackground["Schwarzschild", SymbolSuffix -> "Schw", BackgroundLabel -> "S"];
+DefineChart["Schwarzschild", {t[], r[], theta[], varphi[]}];
+SetNotation["Schwarzschild", ShowObjectLabels -> False];
+SetNotation["Schwarzschild", ShowObjectLabels -> Automatic];
 ```
 
-Visual labels are separate from typed names. Labels are off by default; session, background, chart, object and one-expression settings do not change the mathematics. Registration remains independent of object-label visibility. For detailed syntax, see the [API guide](API_GUIDE.md).
+The printed label never renames a symbol. It can be changed per background, chart, owned object or single PrettyExp view. Labels are off by default; the notebooks enable them as a demonstration.
 
-## Installation
+## Current scope and limitations
 
-The public release will supply a matching .paclet and a compact distribution ZIP with the three notebooks, source, README, license and citation. The release ZIP contains xPlorer.wl at its root; the repository source remains in Paclet/xPlorer.wl. To use a supplied local paclet, run PacletInstall with its path, restart the kernel, then:
+- Native abstract and primary-chart component workflows, scalar/vector/tensor fields, perturbations and independent affine connections within the documented scope.
+- Additional charts and registered basis changes; not arbitrary external basis synchronization or primary chart promotion.
+- Arbitrary direct native cache edits, general spinors and bundles beyond the supported tangent-bundle scope are not supported. xAct itself may support additional operations.
+- Supply metric components as explicit expressions of the coordinates and parameters. Evaluate tensor profiles first if needed; metric inputs are not live links to tensor component rules.
+- Specify the intended Assumptions domain for managed geometry; ambient session assumptions do not silently specialize cached geometry. Native RuleToSet and SetToRule are available, but restore Rule state before managed calculations or mutations.
+- Unknown components are not assumed to be zero. xPlorer does not solve boundary-value problems automatically.
+- If a displayed expression no longer contains any owned symbols (for example a pure number), its origin cannot be inferred. Use a background caption explicitly if needed.
 
-```wl
-Needs["xPlorer`"];
-$XPlorerVersion
-```
+## Feedback
 
-Do not mix conflicting traditional applications and paclets. If you tested the internal 14.0.0-beta.* series, uninstall those higher-numbered versions before installing public beta 1. Source developers can find the optional installer and archive-building notebook on [develop](https://github.com/physedu/xPlorer/tree/develop). xAct is a separate dependency; optional xTras is not required.
+Please report issues at https://github.com/physedu/xPlorer/issues with the xPlorer, Mathematica and xAct versions, OS, the smallest reproducible input, expected and actual output, and a screenshot if it is a presentation problem. A fresh kernel makes reproductions much easier. Do not send private research files unnecessarily.
 
-## Feedback and scope
+For detailed API reference and development history, see https://github.com/physedu/xPlorer. The distribution contains no development tests or internal progress files.
 
-Report reproducible problems in [GitHub Issues](https://github.com/physedu/xPlorer/issues), including xPlorer, Mathematica and xAct versions, OS, smallest input and expected versus actual output. Presentation issues benefit from a screenshot.
+## Citation and license
 
-The managed scope includes abstract tangent-bundle tensors, perturbations and named connections, native primary-chart inputs and registered secondary maps. Arbitrary external native edits, general spinors and arbitrary bundles, primary chart promotion and general foreign-basis replay are not part of this beta. Mathematical assumptions and chart domains remain the user's responsibility.
+Developed by Eduardo Sanz-Romero (PhysEdu). Cite the exact version using CITATION.cff. Please cite xAct independently: https://www.xact.es/. xAct is a separately installed dependency.
 
-## Validation and source development
-
-See [VALIDATION.md](VALIDATION.md) for the exact tested revision, environment and remaining acceptance checks. Executable tests and build helpers are maintained separately on [develop](https://github.com/physedu/xPlorer/tree/develop). The public source branch contains only the package, three public notebooks and documentation; the curated release ZIP contains eight files.
-
-The complete internal development record is preserved on the [develop branch](https://github.com/physedu/xPlorer/tree/develop/Development). See [CHANGELOG.md](CHANGELOG.md) for public version history. The paclet and curated ZIP have been verified; the first public beta is pending Desktop visual acceptance and publication.
-
-## Author, citation and license
-
-Developed by **Eduardo Sanz-Romero** ([PhysEdu](https://github.com/physedu)). Cite the exact version using [CITATION.cff](CITATION.cff) and cite the relevant xAct packages separately.
-
-### A note from the author
-
-I recently completed my master's degree, and xPlorer is my first scientific software project of this kind. The project originated from a research problem motivated by Gonzalo J. Olmo: how to take a theory formulated on an abstract manifold and study it on different metric backgrounds using xAct. What began as a tool for my own research, in the context of the [Grupo de Gravedad y Campos](http://uv-qg.es/), gradually became a project that I wanted to share with the scientific community.
-
-I am particularly grateful to Gonzalo for motivating this work, and to Jose M. Martin-Garcia and the developers of xTensor, xCoba and xPert for building the tools on which xPlorer relies.
-
-My hope is that xPlorer will help students and researchers spend less time on repetitive symbolic calculations and more time exploring the physics behind them. This first public beta is a starting point, and feedback, suggestions and contributions are very welcome.
-
-Copyright (C) 2026 Eduardo Sanz-Romero. Distributed under GPL-3.0-or-later; see [LICENSE](LICENSE). No warranty. xAct is a separately installed dependency with its own license.
-
-Further help: [xAct project](https://www.xact.es/), [xAct documentation](https://josmar493.dreamhosters.com/), [xAct discussion group](https://groups.google.com/g/xAct).
+Copyright (C) 2026 Eduardo Sanz-Romero. GPL-3.0-or-later; see LICENSE. This software comes without warranty.

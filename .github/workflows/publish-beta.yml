@@ -1,0 +1,81 @@
+name: Prepare xPlorer public beta
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare-release:
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'release: prepare 1.0.0-beta.1 public tree') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v4
+
+      - name: Validate release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq '"Version" -> "1.0.0-beta.1"' Paclet/PacletInfo.wl
+          grep -Fq 'version: "1.0.0-beta.1"' CITATION.cff
+          test -f Paclet/xPlorer.wl
+          test -f Paclet/Kernel/init.m
+          test -f Paclet/Kernel/init.wl
+          test -f xPlorer_Install.nb
+          test -f xPlorer_Workflow.nb
+          test -f xPlorer_API_Examples.nb
+
+      - name: Build paclet and curated ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="1.0.0-beta.1"
+          name="xPlorer-${version}"
+          mkdir -p dist "$RUNNER_TEMP/paclet/${name}"
+          cp -R Paclet/. "$RUNNER_TEMP/paclet/${name}/"
+          (cd "$RUNNER_TEMP/paclet" && zip -X -qr "$GITHUB_WORKSPACE/dist/${name}.paclet" "$name")
+
+          # Check that the generated paclet contains the exact six source files.
+          unzip -t "dist/${name}.paclet"
+          for file in PacletInfo.wl xPlorer.wl Kernel/init.m Kernel/init.wl LICENSE CITATION.cff; do
+            expected="$(sha256sum "Paclet/$file" | cut -d' ' -f1)"
+            actual="$(unzip -p "dist/${name}.paclet" "${name}/$file" | sha256sum | cut -d' ' -f1)"
+            test "$expected" = "$actual"
+          done
+
+          stage="dist/${name}"
+          mkdir -p "$stage"
+          cp Paclet/xPlorer.wl "$stage/xPlorer.wl"
+          cp "dist/${name}.paclet" "$stage/${name}.paclet"
+          cp xPlorer_Install.nb xPlorer_Workflow.nb xPlorer_API_Examples.nb README.md LICENSE CITATION.cff "$stage/"
+
+          test "$(find "$stage" -maxdepth 1 -type f | wc -l)" -eq 8
+          (cd dist && zip -X -qr "${name}.zip" "$name")
+          unzip -t "dist/${name}.zip"
+
+          expected_list="$(printf '%s\n'             "${name}/CITATION.cff"             "${name}/LICENSE"             "${name}/README.md"             "${name}/xPlorer.wl"             "${name}/xPlorer_Install.nb"             "${name}/xPlorer_Workflow.nb"             "${name}/xPlorer_API_Examples.nb"             "${name}/${name}.paclet" | sort)"
+          actual_list="$(unzip -Z1 "dist/${name}.zip" | sort)"
+          test "$expected_list" = "$actual_list"
+          (cd dist && sha256sum "${name}.paclet" "${name}.zip" > SHA256SUMS.txt)
+
+      - name: Create draft GitHub pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-beta.1
+          target_commitish: main
+          name: xPlorer 1.0.0-beta.1
+          body_path: RELEASE_NOTES.md
+          draft: true
+          prerelease: true
+          make_latest: false
+          fail_on_unmatched_files: true
+          files: |
+            dist/xPlorer-1.0.0-beta.1.zip
+            dist/xPlorer-1.0.0-beta.1.paclet
+            dist/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
