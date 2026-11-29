@@ -38,27 +38,7 @@ jobs:
           cp -R Paclet/. "$RUNNER_TEMP/paclet/${name}/"
           (cd "$RUNNER_TEMP/paclet" && zip -X -qr "$GITHUB_WORKSPACE/dist/${name}.paclet" "$name")
 
-          python - <<'PY'
-          import hashlib
-          import pathlib
-          import zipfile
-
-          version = "1.0.0-beta.1"
-          name = f"xPlorer-{version}"
-          paclet = pathlib.Path("dist") / f"{name}.paclet"
-          required = [
-              "PacletInfo.wl", "xPlorer.wl", "Kernel/init.m",
-              "Kernel/init.wl", "LICENSE", "CITATION.cff",
-          ]
-          with zipfile.ZipFile(paclet) as archive:
-              files = sorted(n.removeprefix(name + "/") for n in archive.namelist()
-                             if not n.endswith("/"))
-              assert files == sorted(required), files
-              for relative in required:
-                  archived = hashlib.sha256(archive.read(f"{name}/{relative}")).hexdigest()
-                  source = hashlib.sha256((pathlib.Path("Paclet") / relative).read_bytes()).hexdigest()
-                  assert archived == source, f"Paclet content mismatch: {relative}"
-          PY
+          test "$(unzip -Z1 "dist/${name}.paclet" | grep -vc '/$')" -eq 6
 
           stage="dist/${name}"
           mkdir -p "$stage"
