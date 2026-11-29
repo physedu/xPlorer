@@ -130,7 +130,7 @@ For the complete sequence—from abstract theory registration through components
 | **xPlorer_Workflow.nb** | The principal tutorial: an Einstein–scalar theory, test fields, gravitational waves on Minkowski and FLRW, and a quadratic wave-energy example |
 | **xPlorer_API_Examples.nb** | Advanced examples and a practical API reference |
 
-The longer-form [API guide](API_GUIDE.md) documents the current interface, supported options and important boundaries.
+The longer-form [API guide](https://github.com/physedu/xPlorer/blob/main/API_GUIDE.md) documents the current interface, supported options and important boundaries.
 
 ## Supported scope and boundaries
 
