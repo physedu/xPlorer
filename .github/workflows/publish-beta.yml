@@ -71,37 +71,62 @@ jobs:
           PY
           (cd dist && sha256sum "${name}.paclet" "${name}.zip" > SHA256SUMS.txt)
 
-      - name: Reset unpublished beta tag
+      - name: Create or refresh draft GitHub pre-release
         uses: actions/github-script@v7
         with:
           script: |
+            const fs = require("fs");
+            const path = require("path");
             const { owner, repo } = context.repo;
+            const tag = "v1.0.0-beta.1";
+            const name = "xPlorer 1.0.0-beta.1";
+            const body = fs.readFileSync("RELEASE_NOTES.md", "utf8");
+
             const releases = await github.paginate(github.rest.repos.listReleases, {
               owner, repo, per_page: 100
             });
-            if (releases.some(r => r.tag_name === "v1.0.0-beta.1" && !r.draft)) {
-              throw new Error("The beta tag already has a published release; refusing to move it.");
-            }
-            try {
-              await github.rest.git.deleteRef({ owner, repo, ref: "tags/v1.0.0-beta.1" });
-            } catch (error) {
-              if (error.status !== 404) throw error;
+            let release = releases.find(r => r.tag_name === tag);
+
+            if (release && !release.draft) {
+              throw new Error("A published release already exists for " + tag + "; refusing to modify it.");
             }
 
-      - name: Create draft GitHub pre-release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.0-beta.1
-          target_commitish: main
-          name: xPlorer 1.0.0-beta.1
-          body_path: RELEASE_NOTES.md
-          draft: true
-          prerelease: true
-          make_latest: false
-          fail_on_unmatched_files: true
-          files: |
-            dist/xPlorer-1.0.0-beta.1.zip
-            dist/xPlorer-1.0.0-beta.1.paclet
-            dist/SHA256SUMS.txt
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            if (release) {
+              for (const asset of release.assets) {
+                await github.rest.repos.deleteReleaseAsset({
+                  owner, repo, asset_id: asset.id
+                });
+              }
+              const updated = await github.rest.repos.updateRelease({
+                owner, repo, release_id: release.id,
+                name, body, draft: true, prerelease: true,
+                target_commitish: context.sha, make_latest: "false"
+              });
+              release = updated.data;
+              core.info("Refreshed the existing draft release and replaced its assets.");
+            } else {
+              const created = await github.rest.repos.createRelease({
+                owner, repo, tag_name: tag, target_commitish: context.sha,
+                name, body, draft: true, prerelease: true, make_latest: "false"
+              });
+              release = created.data;
+              core.info("Created a new draft pre-release.");
+            }
+
+            const assets = [
+              ["dist/xPlorer-1.0.0-beta.1.zip", "application/zip"],
+              ["dist/xPlorer-1.0.0-beta.1.paclet", "application/octet-stream"],
+              ["dist/SHA256SUMS.txt", "text/plain"]
+            ];
+            for (const [file, contentType] of assets) {
+              const data = fs.readFileSync(file);
+              await github.rest.repos.uploadReleaseAsset({
+                owner, repo, release_id: release.id,
+                name: path.basename(file), data,
+                headers: {
+                  "content-type": contentType,
+                  "content-length": data.length
+                }
+              });
+            }
+            core.setOutput("release_url", release.html_url);
