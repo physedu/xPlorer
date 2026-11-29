@@ -4,26 +4,26 @@ Cell["xPlorer - Installation and maintenance","Title"],
 
 Cell["Public beta 1 | Mathematica 13.0+","Subtitle"],
 
-Cell["Install xAct separately (https://www.xact.es/). Extract the release ZIP before opening this notebook. Evaluate only the section you need, one cell at a time. Restart the kernel after changing installed versions. You can also use xPlorer without installation via Get in the scientific notebooks.","Text"],
+Cell["Install xAct separately (https://www.xact.es/). Extract the release ZIP before opening this notebook, or open it from the root of the development repository. Evaluate only the section you need, one cell at a time. Restart the kernel after changing installed versions. You can also use xPlorer without installation via Get in the scientific notebooks.","Text"],
 
 Cell[CellGroupData[{
 Cell["1. Install xPlorer","Section"],
 
-Cell["The release includes xPlorer-1.0.0-beta.1.paclet next to this notebook. Check existing versions first. Internal 14.x test paclets can take precedence over the public beta; uninstall them using section 3 before installing this version.","Text"],
+Cell["The public release includes xPlorer-1.0.0-beta.1.paclet next to this notebook. A development checkout instead includes Tools/BuildPaclet.wl and Paclet/xPlorer.wl. Check existing versions first. Internal 14.x test paclets can take precedence over the public beta; uninstall them using section 3 before installing this version.","Text"],
 
 Cell[BoxData["PacletFind[\"xPlorer\"]"],"Input",CellTags->"installed_before"],
 
-Cell["Install the archive beside this notebook. If you downloaded it elsewhere, use the alternative file-picker cell instead.","Text"],
+Cell["Build & Install (development) or Install (public release). Evaluate the next cell. In a development checkout it always rebuilds from the current source, never from an older archive. In the public ZIP it installs the supplied archive. Both paths force reinstallation of the same version and verify the installed source against the local source file.","Text"],
 
-Cell[BoxData["With[{archive = FileNameJoin[{NotebookDirectory[], \"xPlorer-1.0.0-beta.1.paclet\"}]},\n  If[FileExistsQ[archive], PacletInstall[archive], Print[\"Archive not found. Use the file picker below.\"]]\n]"],"Input",CellTags->"install_local"],
+Cell[BoxData["Module[{root = NotebookDirectory[], builder, build, archive, source, installed, copy},\n  builder = FileNameJoin[{root, \"Tools\", \"BuildPaclet.wl\"}];\n  If[FileExistsQ[builder],\n    build = Get[builder];\n    If[!MatchQ[build, _Success], Return[build]];\n    archive = build[\"PacletArchive\"];\n    source = FileNameJoin[{root, \"Paclet\", \"xPlorer.wl\"}],\n    archive = FileNameJoin[{root, \"xPlorer-1.0.0-beta.1.paclet\"}];\n    source = FileNameJoin[{root, \"xPlorer.wl\"}]\n  ];\n  If[!FileExistsQ[archive] || !FileExistsQ[source],\n    Return[Failure[\"MissingReleaseFiles\", <|\"Archive\" -> archive, \"Source\" -> source,\n      \"MessageTemplate\" -> \"Extract the complete release ZIP, or open this notebook from the development repository.\"|>]]];\n  installed = PacletInstall[archive, ForceVersionInstall -> True];\n  If[!MatchQ[installed, _PacletObject], Return[installed]];\n  copy = FileNameJoin[{installed[\"Location\"], \"xPlorer.wl\"}];\n  If[!FileExistsQ[copy] || FileHash[copy, \"SHA256\"] =!= FileHash[source, \"SHA256\"],\n    Return[Failure[\"InstalledSourceMismatch\", <|\"Path\" -> copy|>]]];\n  Success[\"XPlorerInstalled\", <|\"Paclet\" -> installed, \"Archive\" -> archive,\n    \"SourceVerified\" -> True|>]\n]"],"Input",CellTags->"install_local"],
 
-Cell["Alternative: select the downloaded .paclet file.","Text"],
+Cell["Alternative (public archive only): select a downloaded .paclet file. This does not rebuild or compare against the development source.","Text"],
 
 Cell[BoxData["archive = SystemDialogInput[\"FileOpen\"];"],"Input",CellTags->"choose_archive"],
 
-Cell[BoxData["If[StringQ[archive] && FileExistsQ[archive] && ToLowerCase[FileExtension[archive]] === \"paclet\", PacletInstall[archive], Print[\"No paclet selected.\"]]"],"Input",CellTags->"install_selected"],
+Cell[BoxData["If[StringQ[archive] && FileExistsQ[archive] && ToLowerCase[FileExtension[archive]] === \"paclet\", PacletInstall[archive, ForceVersionInstall -> True], Print[\"No paclet selected.\"]]"],"Input",CellTags->"install_selected"],
 
-Cell["Restart the kernel, then verify the installation in section 2.","Text"]
+Cell["A successful primary installation returns XPlorerInstalled with SourceVerified -> True. Restart the kernel, then verify the installation in section 2. If a higher-numbered internal paclet or an old Applications copy takes precedence, remove that conflict first.","Text"]
 },Open]],
 
 Cell[CellGroupData[{
@@ -41,7 +41,11 @@ Cell["Check the file Mathematica actually resolves. If it points to an old Appli
 
 Cell[BoxData["FindFile[\"xPlorer`\"]"],"Input",CellTags->"location"],
 
-Cell[BoxData["(#[\"Location\"] &) /@ PacletFind[\"xPlorer\"]"],"Input",CellTags->"paclet_locations"]
+Cell[BoxData["(#[\"Location\"] &) /@ PacletFind[\"xPlorer\"]"],"Input",CellTags->"paclet_locations"],
+
+Cell["Verify that the resolved paclet loader belongs to the current source. True is expected after a successful installation and kernel restart.","Text"],
+
+Cell[BoxData["Module[{root = NotebookDirectory[], source, loader, installedSource},\n  source = If[FileExistsQ[FileNameJoin[{root, \"Tools\", \"BuildPaclet.wl\"}]],\n    FileNameJoin[{root, \"Paclet\", \"xPlorer.wl\"}], FileNameJoin[{root, \"xPlorer.wl\"}]];\n  loader = FindFile[\"xPlorer`\"];\n  If[!StringQ[loader], Return[Failure[\"PackageNotFound\", <||>]]];\n  installedSource = FileNameJoin[{DirectoryName[DirectoryName[loader]], \"xPlorer.wl\"}];\n  If[FileExistsQ[source] && FileExistsQ[installedSource],\n    FileHash[source, \"SHA256\"] === FileHash[installedSource, \"SHA256\"],\n    Failure[\"UnexpectedLoader\", <|\"Loader\" -> loader|>]]\n]"],"Input",CellTags->"verify_source"]
 },Closed]],
 
 Cell[CellGroupData[{
