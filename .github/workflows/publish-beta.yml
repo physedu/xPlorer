@@ -10,7 +10,6 @@ permissions:
 
 jobs:
   prepare-release:
-    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'release: prepare 1.0.0-beta.1 public tree') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out release source
@@ -58,7 +57,7 @@ jobs:
           unzip -t "dist/${name}.zip"
 
           expected_list="$(printf '%s\n'             "${name}/CITATION.cff"             "${name}/LICENSE"             "${name}/README.md"             "${name}/xPlorer.wl"             "${name}/xPlorer_Install.nb"             "${name}/xPlorer_Workflow.nb"             "${name}/xPlorer_API_Examples.nb"             "${name}/${name}.paclet" | sort)"
-          actual_list="$(unzip -Z1 "dist/${name}.zip" | sort)"
+          actual_list="$(unzip -Z1 "dist/${name}.zip" | sed '/\/$/d' | sort)"
           test "$expected_list" = "$actual_list"
           (cd dist && sha256sum "${name}.paclet" "${name}.zip" > SHA256SUMS.txt)
 
