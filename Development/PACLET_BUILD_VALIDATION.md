@@ -45,3 +45,18 @@ The remote evaluator did not have xAct installed (`FindFile["xAct\x60xTensor\x60
 - front-end rendering, label appearance, manual copy/paste or TeX presentation.
 
 The artifacts were created in the evaluator's temporary filesystem and were not committed or published. Rebuild and complete the Desktop acceptance steps in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) before distributing the beta. No change to `main` and no public release were made.
+
+
+## Submitted paclet and GitHub draft release — 2026-11-29
+
+The maintainer-supplied `xPlorer-1.0.0-beta.1.paclet` was inspected locally. Its six internal files (PacletInfo.wl, xPlorer.wl, Kernel/init.m, Kernel/init.wl, LICENSE and CITATION.cff) have the same Git blob hashes as the current `develop/Paclet/` files. No rebuild of the submitted paclet was needed for that compatibility decision.
+
+The reviewed public tree was committed to `main` at [050ba04](https://github.com/physedu/xPlorer/commit/050ba04bd602316ca8e729bc42f8545ac69bda1f). GitHub Actions run [46267854737](https://github.com/physedu/xPlorer/actions/runs/46267854737) completed successfully. It packaged the six-file Paclet source directory into a `.paclet`, built the curated ZIP and checked ZIP integrity and the exact eight-file distribution whitelist. It also generated SHA256SUMS and uploaded all three assets to the draft pre-release `v1.0.0-beta.1`.
+
+| Draft asset | Size | SHA-256 |
+| --- | ---: | --- |
+| `xPlorer-1.0.0-beta.1.paclet` | 60,666 bytes | `8865718d1d9c2342db7295d986d906c83e443b22d6a00879fd2cd34744628134` |
+| `xPlorer-1.0.0-beta.1.zip` | 173,974 bytes | `a21628f4fa9da020c7a3575397710d6f39753460718da3131f9e7d7062290e17` |
+| `SHA256SUMS.txt` | 185 bytes | `5b12eeb58f2a0f288d041ab97525e1ae2a63c93fca0ca1ea5068e7af37b1b2e1` |
+
+The Git tag `v1.0.0-beta.1` points to the reviewed public `main` commit. The release remains a draft; no public publication has occurred. Desktop acceptance with xAct and the Mathematica front end remains outstanding. The draft build is a distribution candidate, not a claim that those Desktop checks have passed.
