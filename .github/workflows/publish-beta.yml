@@ -86,9 +86,9 @@ jobs:
               owner, repo, per_page: 100
             });
             let release = releases.find(r => r.tag_name === tag);
-            const obsoleteDraft = releases.find(r =>
-              r.draft && r.name === name && r.tag_name !== tag
-            );
+            if (!release) {
+              release = releases.find(r => r.draft && r.name === name) || null;
+            }
 
             if (releases.some(r => r.tag_name === tag && !r.draft)) {
               throw new Error("A published release already exists for " + tag + "; refusing to move its tag.");
@@ -122,12 +122,6 @@ jobs:
               core.info("Retargeted the unpublished draft tag to the latest reviewed main commit.");
             }
 
-            if (obsoleteDraft) {
-              await github.rest.repos.deleteRelease({
-                owner, repo, release_id: obsoleteDraft.id
-              });
-            }
-
             if (release) {
               for (const asset of release.assets) {
                 await github.rest.repos.deleteReleaseAsset({
@@ -136,7 +130,7 @@ jobs:
               }
               const updated = await github.rest.repos.updateRelease({
                 owner, repo, release_id: release.id,
-                name, body, draft: true, prerelease: true,
+                tag_name: tag, name, body, draft: true, prerelease: true,
                 target_commitish: context.sha, make_latest: "false"
               });
               release = updated.data;
