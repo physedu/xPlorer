@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" role="img" aria-labelledby="title desc">
+  <title id="title">xPlorer geometric artwork</title>
+  <desc id="desc">Abstract coordinate grids and curved surfaces suggesting independent spacetime geometries.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#081525"/><stop offset=".55" stop-color="#102844"/><stop offset="1" stop-color="#171d3d"/></linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#74e4f4" stop-opacity=".85"/><stop offset="1" stop-color="#4f9cf5" stop-opacity=".2"/></linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa" stop-opacity=".08"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".65"/></linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#9fc9e8" opacity=".17"/></pattern>
+    <radialGradient id="glow"><stop offset="0" stop-color="#48c8e8" stop-opacity=".18"/><stop offset="1" stop-color="#48c8e8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="300" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="300" rx="18" fill="url(#dots)"/>
+  <ellipse cx="920" cy="155" rx="440" ry="230" fill="url(#glow)"/>
+  <g fill="none" stroke="url(#cyan)" stroke-width="1.25" opacity=".68">
+    <path d="M560 275 C690 205 800 198 930 230 S1120 285 1280 220"/>
+    <path d="M535 235 C675 165 800 160 940 190 S1130 245 1280 180"/>
+    <path d="M520 195 C665 125 805 122 950 150 S1145 205 1280 140"/>
+    <path d="M520 155 C675 85 820 82 960 110 S1155 165 1280 100"/>
+    <path d="M550 115 C700 48 840 44 975 70 S1160 125 1280 62"/>
+    <path d="M610 78 C750 20 880 18 1000 38 S1170 82 1280 28"/>
+  </g>
+  <g fill="none" stroke="#8db7ef" stroke-width="1" opacity=".42">
+    <path d="M620 300 C670 230 690 150 710 0"/><path d="M700 300 C750 230 785 145 805 0"/>
+    <path d="M790 300 C840 220 875 140 900 0"/><path d="M890 300 C940 220 975 140 1000 0"/>
+    <path d="M990 300 C1040 220 1080 140 1100 0"/><path d="M1090 300 C1140 220 1180 140 1200 0"/>
+    <path d="M1190 300 C1230 220 1260 140 1280 70"/>
+  </g>
+  <g fill="none" stroke="url(#violet)" stroke-width="1.5" opacity=".8">
+    <path d="M735 280 C800 205 860 120 920 24"/><path d="M840 295 C900 220 960 135 1020 40"/>
+    <path d="M945 300 C1005 225 1065 145 1125 52"/>
+  </g>
+  <g fill="#8fe8f3"><circle cx="710" cy="155" r="3.5"/><circle cx="900" cy="110" r="3"/><circle cx="1080" cy="190" r="3.5"/><circle cx="1195" cy="95" r="2.5"/></g>
+  <g fill="none" stroke="#8fe8f3" stroke-width="1" opacity=".45"><circle cx="900" cy="110" r="15"/><circle cx="1080" cy="190" r="23"/><circle cx="1195" cy="95" r="12"/></g>
+  <path d="M70 52 H310" stroke="#71d9ed" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+  <text x="70" y="112" fill="#f3f7ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="24" font-weight="600" letter-spacing="4">ABSTRACT THEORIES</text>
+  <text x="70" y="158" fill="#f3f7ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="24" font-weight="600" letter-spacing="4">INDEPENDENT GEOMETRIES</text>
+  <text x="70" y="218" fill="#a9c2dd" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="15" letter-spacing="2.2">WOLFRAM LANGUAGE  ·  xACT  ·  THEORETICAL PHYSICS</text>
+  <path d="M70 248 H430" stroke="#a78bfa" stroke-width="1.5" opacity=".75"/>
+</svg>
