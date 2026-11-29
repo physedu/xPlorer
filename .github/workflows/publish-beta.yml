@@ -68,11 +68,28 @@ jobs:
           PY
           (cd dist && sha256sum "${name}.paclet" "${name}.zip" > SHA256SUMS.txt)
 
+      - name: Reset unpublished beta tag
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner, repo, per_page: 100
+            });
+            if (releases.some(r => r.tag_name === "v1.0.0-beta.1" && !r.draft)) {
+              throw new Error("The beta tag already has a published release; refusing to move it.");
+            }
+            try {
+              await github.rest.git.deleteRef({ owner, repo, ref: "tags/v1.0.0-beta.1" });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
       - name: Create draft GitHub pre-release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0-beta.1
-          target_commitish: 050ba04bd602316ca8e729bc42f8545ac69bda1f
+          target_commitish: main
           name: xPlorer 1.0.0-beta.1
           body_path: RELEASE_NOTES.md
           draft: true
