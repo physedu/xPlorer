@@ -1,6 +1,6 @@
 # xPlorer 1.0.0-beta.1
 
-First public beta candidate of xPlorer, a Wolfram Language research package built on xAct for reusing abstract theories on independent metric backgrounds and calculating components.
+First public beta candidate of xPlorer, a Wolfram Language research package built on xAct for reusing abstract theories on independent metric backgrounds and calculating tensor components.
 
 ## Included
 
@@ -10,7 +10,7 @@ First public beta candidate of xPlorer, a Wolfram Language research package buil
 - Managed metric/field component inputs and selective cache invalidation.
 - Metric perturbations through xPert.
 - Named affine connections and supported curvature calculations.
-- The installation notebook, scientific Workflow tutorial and advanced API examples.
+- Installation notebook, scientific Workflow tutorial and advanced API examples.
 
 ## Validation evidence
 
@@ -19,9 +19,8 @@ The corrected source snapshot was validated with Wolfram Language 15.0.1 on Linu
 - Focused mathematical, geometry, cache, connection and lifecycle regression groups: **182/182**.
 - Research Workflow notebook: **153/153** selected input cells and **37/37** checks.
 - API Examples notebook: **419/419** selected input cells, **109/109** checks and **33/33** stages.
-- The submitted paclet was independently inspected before release preparation. All six required internal files (PacletInfo.wl, xPlorer.wl, Kernel/init.m, Kernel/init.wl, LICENSE and CITATION.cff) match the current `develop` source byte-for-byte.
-
-The release workflow rebuilds the paclet archive from the same checked-in Paclet source, verifies those six file hashes, then builds the curated eight-file ZIP. The attached SHA256SUMS file records the exact generated artifacts.
+- The paclet supplied for this release was inspected before preparation. All six required internal files (PacletInfo.wl, xPlorer.wl, Kernel/init.m, Kernel/init.wl, LICENSE and CITATION.cff) match the current `develop` source byte-for-byte.
+- The release workflow rebuilds the paclet from the checked-in source, verifies the six internal file hashes, and checks the curated ZIP contains exactly eight files. SHA256SUMS records the generated release artifacts.
 
 ## Requirements
 
@@ -40,4 +39,4 @@ This is experimental research software, not a replacement for xAct's tensor alge
 
 ## Acceptance status
 
-This GitHub release is created as a **draft pre-release**. Automated source, archive and ZIP checks are included in the workflow. Final Mathematica Desktop acceptance (fresh-kernel installation with xAct, notebook execution, front-end rendering, copy/paste and TeX review) remains a maintainer check before publishing the draft.
+This GitHub release is a **draft pre-release**. Automated source, archive and ZIP checks have passed. Final Mathematica Desktop acceptance (fresh-kernel installation with xAct, notebook execution, front-end rendering, copy/paste and TeX review) remains a maintainer check before publishing the draft.
