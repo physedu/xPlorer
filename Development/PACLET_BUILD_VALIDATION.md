@@ -53,12 +53,14 @@ The maintainer-supplied `xPlorer-1.0.0-beta.1.paclet` was inspected and all six 
 
 The public README was redesigned as a project landing page with an original vector banner. The README and `assets/xplorer-banner.svg` are synchronized between `develop` and `main`. The public release workflow includes the banner in the ZIP so the README renders when viewed from the extracted distribution.
 
-The current public tree is at [9e3f959](https://github.com/physedu/xPlorer/commit/9e3f959b0fe385129f90b7c98df5259e8a343616). GitHub Actions run [46280685652](https://github.com/physedu/xPlorer/actions/runs/46280685652) completed successfully. It built the paclet from the six-file Paclet source directory, generated the curated ZIP, checked ZIP integrity and the exact nine-file distribution whitelist, generated SHA256SUMS, and refreshed the draft pre-release. The actual Git tag `v1.0.0-beta.1` points to the current `main` commit.
+The current public tree is at [6a2831a](https://github.com/physedu/xPlorer/commit/6a2831aa67375e2f05291418af5c50dbdc1c4019). GitHub Actions run [46425628432](https://github.com/physedu/xPlorer/actions/runs/46425628432) completed successfully. It built the paclet from the six-file Paclet source directory, generated the curated ZIP, checked ZIP integrity and the exact nine-file distribution whitelist, generated SHA256SUMS, and refreshed the draft pre-release. The actual Git tag `v1.0.0-beta.1` points to the current `main` commit.
 
 | Draft asset | Size | SHA-256 |
 | --- | ---: | --- |
-| `xPlorer-1.0.0-beta.1.paclet` | 60,666 bytes | `38cd33c71580db8c528602adb0b786b2de9e915c78643073b263ba68dc1c4e09` |
-| `xPlorer-1.0.0-beta.1.zip` | 176,289 bytes | `f2623f7c2cf6b4cf8e9760ca8d63dcd28af9f0053f2421e8dea6af51d86c4b30` |
-| `SHA256SUMS.txt` | 185 bytes | `fc2607529ed7242a347359e02febe7bed6723cd9423603f696ae7ed3e84f59d4` |
+| `xPlorer-1.0.0-beta.1.paclet` | 60,666 bytes | `8fdcd2e82aed5d4806ab1ca14f9c90f4b9b6da209a7bdcddc54df56621442c15` |
+| `xPlorer-1.0.0-beta.1.zip` | 176,289 bytes | `05f8a94dfc5f87d961672a664a94ff038f9dfccfc00728a764ba5cb5bed80703` |
+| `SHA256SUMS.txt` | 185 bytes | `feccc4527fc7d88e04b019b0d0599b820f90dd78b5313e9be0dbe8fc9d78eb8e` |
 
 The GitHub release remains a draft pre-release; no public publication has occurred. Desktop acceptance with xAct and the Mathematica front end remains outstanding. The draft build is a distribution candidate, not a claim that those Desktop checks have passed.
+
+Update (2026-11-30): release notes now provide the download choices, paclet and direct-source installation paths, and the recommended notebook sequence with prerequisites. Public release notes and develop/Release/RELEASE_NOTES.md are synchronized. The draft and its three assets were refreshed successfully; scientific source and notebooks were not changed. Desktop acceptance and publication remain pending.
