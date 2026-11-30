@@ -24,6 +24,8 @@ jobs:
           test -f Paclet/xPlorer.wl
           test -f Paclet/Kernel/init.m
           test -f Paclet/Kernel/init.wl
+          cmp LICENSE Paclet/LICENSE
+          cmp CITATION.cff Paclet/CITATION.cff
           test -f xPlorer_Install.nb
           test -f xPlorer_Workflow.nb
           test -f xPlorer_API_Examples.nb
@@ -64,7 +66,20 @@ jobs:
               f"{name}/CITATION.cff",
               f"{name}/assets/xplorer-banner.svg",
           ])
+          paclet_files = ["PacletInfo.wl", "xPlorer.wl", "Kernel/init.m",
+                          "Kernel/init.wl", "LICENSE", "CITATION.cff"]
+          paclet_path = pathlib.Path("dist") / f"{name}.paclet"
+          with zipfile.ZipFile(paclet_path) as paclet:
+              assert paclet.testzip() is None
+              actual_paclet = sorted(n for n in paclet.namelist() if not n.endswith("/"))
+              assert actual_paclet == sorted(f"{name}/{p}" for p in paclet_files), actual_paclet
+              for p in paclet_files:
+                  assert paclet.read(f"{name}/{p}") == (pathlib.Path("Paclet") / p).read_bytes(), p
+              print("Verified all six paclet files against the source tree")
           with zipfile.ZipFile(pathlib.Path("dist") / f"{name}.zip") as archive:
+              assert archive.testzip() is None
+              assert archive.read(f"{name}/{name}.paclet") == paclet_path.read_bytes()
+              assert archive.read(f"{name}/xPlorer.wl") == pathlib.Path("Paclet/xPlorer.wl").read_bytes()
               actual = sorted(n for n in archive.namelist() if not n.endswith("/"))
               assert actual == expected, actual
               assert len(actual) == 9
