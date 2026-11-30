@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://github.com/physedu/xPlorer/releases">Download beta</a> ·
-  <a href="API_GUIDE.md">API guide</a> ·
+  <a href="https://github.com/physedu/xPlorer/blob/main/API_GUIDE.md">API guide</a> ·
   <a href="https://github.com/physedu/xPlorer/issues">Report an issue</a>
 </p>
 
@@ -90,37 +90,100 @@ Needs["xPlorer`"]
 
 If you prefer to work directly from source, evaluate `Get` on the included `xPlorer.wl`; this does not require paclet installation. Do not load two copies of xPlorer in the same kernel.
 
-## A first look
+## A first look: one equation, two spacetimes
 
-Register existing xAct definitions and inspect the theory registry:
+Here is a compact example of the complete workflow, adapted from the scientific notebooks. Start in a fresh Mathematica kernel with xAct installed and xPlorer loaded (using either of the methods above).
+
+### 1. Define the abstract theory with xAct
+
+A massive real scalar field on an abstract Lorentzian manifold:
 
 ```wl
-RegisterTheory["Field", phi, Name -> "matter"];
-RegisterTheory["Lagrangians", {
-  "Gravity" -> Lgrav,
-  "Matter" -> Lmatter
-}];
+DefManifold[M, 4, {a,b,c,d,e,f,i,j}];
+DefMetric[-1, g[-a,-b], CD];
+DefTensor[phi[], M];
+DefConstantSymbol[m];
 
-ShowTheory[]
+L = -CD[-a][phi[]] CD[a][phi[]]/2 - m^2 phi[]^2/2;
+kg = VarD[phi[], CD][L] // ContractMetric // ToCanonical;
 ```
 
-The registry stores references to definitions that you have already created; it does not derive field equations or impose boundary conditions for you. Create backgrounds from the registered theory and use their copied objects for background-specific calculations.
+The equation is the covariant Klein–Gordon equation. No coordinate chart or particular metric has been chosen yet.
 
-To inspect the studies in the current kernel:
+### 2. Register the theory and create independent backgrounds
 
 ```wl
+RegisterTheory["Metric", g];
+RegisterTheory["CovD", CD];
+RegisterTheory["Indices", {a,b,c,d,e,f,i,j}];
+RegisterTheory["Field", phi];
+RegisterTheory["Parameter", m];
+RegisterTheory["Lagrangian", "Matter" -> L];
+RegisterTheory["Expression", "KG" -> kg];
+
+CreateBackground["Minkowski", SymbolSuffix -> "M"];
+CreateBackground["FLRW", SymbolSuffix -> "FLRW"];
+
 ShowBackground[]
 ```
 
-After creating a background named `"Schwarzschild"`, for example, you can inspect its geometry and managed inputs with:
+Each call to `CreateBackground` creates an independent native xAct manifold and copies the registered geometry, fields and expressions. For example, `gM`, `phiM` and `kgM` belong to Minkowski, while `gFLRW`, `phiFLRW` and `kgFLRW` belong to FLRW. The parameter `m` remains shared.
+
+### 3. Assign metrics and field profiles
+
+**Minkowski** — flat spacetime with a general scalar profile:
 
 ```wl
-ShowBackground["Schwarzschild"]
-ShowBackground["Schwarzschild", "Fields"]
-BackgroundValue["Schwarzschild", "MetricMatrix"]
+DefineChart["Minkowski", {t[],x[],y[],z[]}];
+MetricInBasis[gM, DiagonalMatrix[{-1,1,1,1}]];
+
+DefScalarFunction[v];
+ComponentValue[phiM[], v[tM[],xM[],yM[],zM[]]];
 ```
 
-For the complete sequence—from abstract theory registration through components, perturbations and background lifecycle—use the Workflow notebook.
+**Spatially flat FLRW** — an expanding background with a homogeneous scalar:
+
+```wl
+DefineChart["FLRW", {t[],x[],y[],z[]}];
+DefScalarFunction[s];
+DefScalarFunction[q];
+
+MetricInBasis[gFLRW,
+  DiagonalMatrix[{-1,s[tFLRW[]]^2,s[tFLRW[]]^2,s[tFLRW[]]^2}],
+  Assumptions -> s[tFLRW[]] > 0
+];
+ComponentValue[phiFLRW[], q[tFLRW[]]];
+```
+
+`MetricInBasis` and `ComponentValue` are native xCoba operations; the supported short forms use the managed primary chart.
+
+### 4. Evaluate the same abstract equation on both backgrounds
+
+```wl
+eqM = kgM // ToComponents;
+eqF = kgFLRW // ToComponents;
+
+eqM == 0
+eqF == 0
+```
+
+The expected component equations (written with an overall sign chosen for readability) are:
+
+| Minkowski | Spatially flat FLRW |
+| --- | --- |
+| $\partial_t^2 v - \nabla^2 v + m^2v = 0$ | $\ddot q + 3\frac{\dot s}{s}\dot q + m^2q = 0$ |
+
+Here $s(t)$ is the scale factor. The expansion term appears on FLRW without rederiving the abstract field equation. The supplied profiles are trial fields, not assumed to be solutions.
+
+Both backgrounds remain available in the same kernel:
+
+```wl
+ShowBackground["Minkowski"]
+ShowBackground["FLRW", "Fields"]
+BackgroundValue["FLRW", "MetricMatrix"]
+```
+
+The longer Workflow notebook develops this approach further, including Schwarzschild, tensor fields, perturbations, profiles and coordinate transformations.
 
 ## The notebooks
 
@@ -145,7 +208,7 @@ A few important boundaries are deliberate:
 - Unknown components are not assumed to vanish.
 - Arbitrary direct edits to native caches are not part of the managed workflow. Native xAct remains available, but managed operations only track the documented mutation paths.
 
-See [API_GUIDE.md](API_GUIDE.md) for the detailed contract and limitations.
+See [API_GUIDE.md](https://github.com/physedu/xPlorer/blob/main/API_GUIDE.md) for the detailed contract and limitations.
 
 ## Feedback and contributions
 
