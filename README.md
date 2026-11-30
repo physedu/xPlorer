@@ -53,7 +53,7 @@ xPlorer is a workflow and ownership layer around xAct, not a replacement tensor-
 | xCoba | Bases and tensor components |
 | **xPlorer** | Theory registration, independent background copies, managed inputs and the workflow between abstract expressions and components |
 
-The copied objects are native xAct objects. You can continue to use supported native xAct operations on them.
+The copied objects are native xAct objects. You can derive or manipulate equations on a background even before choosing coordinates, and continue to use supported native xAct operations on the copied objects.
 
 ## Get started
 
@@ -127,7 +127,19 @@ CreateBackground["FLRW", SymbolSuffix -> "FLRW"];
 ShowBackground[]
 ```
 
-Each call to `CreateBackground` creates an independent native xAct manifold and copies the registered geometry, fields and expressions. For example, `gM`, `phiM` and `kgM` belong to Minkowski, while `gFLRW`, `phiFLRW` and `kgFLRW` belong to FLRW. The parameter `m` remains shared.
+Each call to `CreateBackground` creates an independent native xAct manifold and copies the registered geometry, fields and expressions. For example, `gM`, `phiM` and `kgM` belong to Minkowski, while `gFLRW`, `phiFLRW` and `kgFLRW` belong to FLRW. The parameter `m` remains shared. Backgrounds capture the registered theory at creation; later changes to the registry do not silently change existing studies.
+
+`SymbolSuffix` controls readable names, not printed mathematical labels. By default `RegisterTheory["Field", phi]` gives the key `"phi"` and the copied field `phiM` with suffix `"M"`. If instead you register it with `Name -> "matter"`, the key becomes `"matter"` and the copied field becomes `matterM`. `SymbolBase` is only needed when the key and typed base should differ; `PrintAs` is display-only. The [naming guide](https://github.com/physedu/xPlorer/blob/main/API_GUIDE.md#4-names-symbols-and-indices) explains all options.
+
+You can already work with abstract expressions and apply physical limits to a single study, without changing the others:
+
+```wl
+kgM
+kgFLRW
+AddRules["Minkowski", {m -> 0}];
+UseExpression["Minkowski", "KG"]
+ClearRules["Minkowski"];
+```
 
 ### 3. Assign metrics and field profiles
 
@@ -183,7 +195,7 @@ ShowBackground["FLRW", "Fields"]
 BackgroundValue["FLRW", "MetricMatrix"]
 ```
 
-The longer Workflow notebook develops this approach further, including Schwarzschild, tensor fields, perturbations, profiles and coordinate transformations.
+The longer Workflow notebook develops this approach further, including Schwarzschild, tensor fields, perturbations, profiles and coordinate transformations. For a new source observable use `PortExpression[tag, expr]`; to explore new field profiles on one geometry use `RegisterProfile` and `ActivateProfile`. To inspect or recover a study use `ShowBackground`, `ReconstructionData` and `RecreateBackground`. See the [API guide](https://github.com/physedu/xPlorer/blob/main/API_GUIDE.md) for examples and the managed/native boundaries.
 
 ## The notebooks
 
