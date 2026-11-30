@@ -2062,6 +2062,8 @@ If[!AssociationQ[$sessionNotation],$sessionNotation=<||>];
 hasGeneratedIndexQ[e_] := !FreeQ[e, i_Symbol /; StringContainsQ[SymbolName[i],"$"] && AIndexQ[i]];
 (* Keep each formula in a displayed collection independent when choosing dummy names. *)
 automaticView[e_List] := automaticView /@ e;
+(* Render association values independently; leave keys and stored data untouched. *)
+automaticView[e_Association] := Map[automaticView, e];
 automaticView[Row[items_List, rest___]] := Row[automaticView /@ items, rest];
 automaticView[Grid[items_List, rest___]] := Grid[automaticView[items], rest];
 (* Ownership is independent of formatting and includes heads, indices and held rules.
@@ -2090,9 +2092,9 @@ automaticView[e_] := Module[{tag,style,plan},
   If[(!FreeQ[e,Derivative|_?CovDQ] || TrueQ[style["ShowBackgroundLabel"]]) && style=!=$notationDefaults,Return[expressionView[e,Join[style,<|"ResolvedObjectLabels"->plan|>],tag]]];
   If[hasGeneratedIndexQ[e],expressionView[e,Join[$notationDefaults,<|"ResolvedObjectLabels"-><||>|>],None],e]
 ];
-notebookPrint[e_] := If[$previousPrint === ScreenDollarIndices,
-  With[{view=automaticView[e]},If[view === e,$previousPrint[e],view]],
-  automaticView[$previousPrint[e]]
+(* Prefer xPlorer views, including explicit PrettyExp views; otherwise retain the session printer. *)
+notebookPrint[e_] := With[{view=automaticView[e]},
+  If[view === e && FreeQ[view,_expressionView],$previousPrint[e],view]
 ];
 updatePrintHook[] := If[$PrePrint =!= notebookPrint,
   $previousPrint=If[ValueQ[$PrePrint],$PrePrint,Identity];

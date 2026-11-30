@@ -522,6 +522,8 @@ ExpressionText["Schwarzschild", "KG", "TeX"]
 
 `PrettyExp` is an interpreted view; `Normal` returns the original expression and the interpreted boxes preserve it. Previously stored views can retain resolved display settings. `ExpressionText` supports mathematical views and documented text formats (InputForm replay code, TeX, TexAct). Use TexAct for specialist tensor typesetting; native TeX may retain Mathematica-style arguments or array-like indices. A pure number has no inferred background identity; use `PrettyExp[tag, expr, ShowBackgroundLabel -> True]` for an explicit caption.
 
+Automatic notebook presentation uses `$PrePrint`. When xPlorer installs its hook, it preserves the current session printer. xPlorer's mathematical views (including explicit `PrettyExp` views) take precedence; if no xPlorer view is needed, the preserved printer handles the original output. Association values, including theory-sector records, are rendered independently without changing their keys or stored expressions. Assigning a new `$PrePrint` after loading xPlorer replaces its automatic hook, as usual in Wolfram Language. A subsequent `SetXPlorerPreferences` or `SetNotation` call reinstalls xPlorer's hook and preserves the new printer as its fallback.
+
 ## 14. Supported scope and validation
 
 | Area | Public beta scope |
