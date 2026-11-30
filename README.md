@@ -205,6 +205,8 @@ The longer Workflow notebook develops this approach further, including Schwarzsc
 | **xPlorer_Workflow.nb** | The principal tutorial: an Einstein–scalar theory, test fields, gravitational waves on Minkowski and FLRW, and a quadratic wave-energy example |
 | **xPlorer_API_Examples.nb** | Advanced examples and a practical API reference |
 
+For contributors working from a Git checkout, [xPlorer_Development.nb](https://github.com/physedu/xPlorer/blob/main/xPlorer_Development.nb) covers local source testing, building and installing a development paclet. It is not included in the release ZIP.
+
 The longer-form [API guide](https://github.com/physedu/xPlorer/blob/main/API_GUIDE.md) documents the current interface, supported options and important boundaries.
 
 ## Supported scope and boundaries

@@ -1,0 +1,73 @@
+(* Wolfram Notebook File - ASCII source *)
+Notebook[{
+Cell["xPlorer - Development guide","Title"],
+
+Cell["Repository checkout | Local development only","Subtitle"],
+
+Cell["Open this notebook from the root of a Git checkout. It is not part of the public distribution. Install xAct separately. The editable package lives in Paclet/xPlorer.wl; restart the kernel before loading a different copy.","Text"],
+
+Cell[CellGroupData[{
+Cell["1. Edit and test the source","Section"],
+
+Cell["Edit Paclet/xPlorer.wl. In a fresh kernel, load the current source directly if you want to test changes without installing a paclet. Do not evaluate this cell and Needs in the same kernel.","Text"],
+
+Cell[BoxData["Get[FileNameJoin[{NotebookDirectory[], \"Paclet\", \"xPlorer.wl\"}]];"],"Input",CellTags->"dev_load_source"],
+
+Cell[BoxData["xPlorer`$XPlorerVersion"],"Input",CellTags->"dev_source_version"],
+
+Cell["Run xPlorer_Workflow.nb and xPlorer_API_Examples.nb in separate fresh kernels using their Direct source loading cells. These notebooks are also available to release users.","Text"]
+},Open]],
+
+Cell[CellGroupData[{
+Cell["2. Build a local paclet","Section"],
+
+Cell["Evaluate this section in a fresh kernel. CreatePacletArchive builds the current Paclet directory into a new temporary directory on every run. It does not publish a release or overwrite source files. Keep the returned archive path if you want to install or copy the build.","Text"],
+
+Cell[BoxData["buildResult = Module[{sourceDir, out, archive, required},\n  sourceDir = FileNameJoin[{NotebookDirectory[], \"Paclet\"}];\n  required = {\"PacletInfo.wl\", \"xPlorer.wl\", \"LICENSE\", \"CITATION.cff\",\n    FileNameJoin[{\"Kernel\", \"init.m\"}], FileNameJoin[{\"Kernel\", \"init.wl\"}]};\n  If[!AllTrue[required, FileExistsQ[FileNameJoin[{sourceDir, #}]] &],\n    Return[Failure[\"MissingDevelopmentFiles\", <|\"SourceDirectory\" -> sourceDir|>]]];\n  out = CreateDirectory[];\n  If[!StringQ[out] || !DirectoryQ[out], Return[$Failed]];\n  archive = CreatePacletArchive[sourceDir, out];\n  If[!StringQ[archive] || !FileExistsQ[archive],\n    Return[Failure[\"PacletBuildFailed\", <|\"OutputDirectory\" -> out|>]]];\n  Success[\"XPlorerBuilt\", <|\"PacletArchive\" -> archive, \"OutputDirectory\" -> out|>]\n]"],"Input",CellTags->"dev_build"],
+
+Cell["Expected result: Success[\"XPlorerBuilt\", ...]. The PacletArchive property identifies the newly created file.","Text"]
+},Open]],
+
+Cell[CellGroupData[{
+Cell["3. Install and verify the development build","Section"],
+
+Cell["Inspect existing versions first. The next cell installs the archive created above and forces replacement of the same version. It verifies the installed source hash against the current editable file. Rebuild if you edit the source after building.","Text"],
+
+Cell[BoxData["PacletFind[\"xPlorer\"]"],"Input",CellTags->"dev_installed_before"],
+
+Cell[BoxData["Module[{archive, installed, source, copy},\n  If[!MatchQ[buildResult, _Success], Return[Failure[\"NoBuild\", <||>]]];\n  archive = buildResult[\"PacletArchive\"];\n  If[!StringQ[archive] || !FileExistsQ[archive], Return[Failure[\"MissingArchive\", <||>]]];\n  source = FileNameJoin[{NotebookDirectory[], \"Paclet\", \"xPlorer.wl\"}];\n  installed = PacletInstall[archive, ForceVersionInstall -> True];\n  If[!MatchQ[installed, _PacletObject], Return[installed]];\n  copy = FileNameJoin[{installed[\"Location\"], \"xPlorer.wl\"}];\n  If[!FileExistsQ[source] || !FileExistsQ[copy] ||\n      FileHash[copy, \"SHA256\"] =!= FileHash[source, \"SHA256\"],\n    Return[Failure[\"InstalledSourceMismatch\", <|\"Path\" -> copy|>]]];\n  Success[\"XPlorerInstalled\", <|\"Paclet\" -> installed, \"Archive\" -> archive,\n    \"SourceVerified\" -> True|>]\n]"],"Input",CellTags->"dev_install"],
+
+Cell["Restart the kernel, then evaluate the following cells. Do not load the source directly in that kernel.","Text"],
+
+Cell[BoxData["Needs[\"xPlorer`\"];"],"Input",CellTags->"dev_needs"],
+
+Cell[BoxData["xPlorer`$XPlorerVersion"],"Input",CellTags->"dev_version"],
+
+Cell[BoxData["FindFile[\"xPlorer`\"]"],"Input",CellTags->"dev_location"],
+
+Cell[BoxData["Module[{root = NotebookDirectory[], source, loader, installedSource},\n  source = FileNameJoin[{root, \"Paclet\", \"xPlorer.wl\"}];\n  loader = FindFile[\"xPlorer`\"];\n  If[!StringQ[loader], Return[Failure[\"PackageNotFound\", <||>]]];\n  installedSource = FileNameJoin[{DirectoryName[DirectoryName[loader]], \"xPlorer.wl\"}];\n  If[FileExistsQ[source] && FileExistsQ[installedSource],\n    FileHash[source, \"SHA256\"] === FileHash[installedSource, \"SHA256\"],\n    Failure[\"UnexpectedLoader\", <|\"Loader\" -> loader|>]]\n]"],"Input",CellTags->"dev_verify"],
+
+Cell["Use xPlorer_Install.nb from the public ZIP for ordinary user installation and uninstallation. Do not distribute this developer notebook with that ZIP.","Text"]
+},Open]],
+
+Cell[CellGroupData[{
+Cell["4. Release process","Section"],
+
+Cell["The GitHub Actions workflow .github/workflows/publish-beta.yml constructs the curated ZIP and paclet, verifies their contents, and refreshes the unpublished beta draft on main. The development notebook is deliberately excluded. Local builds do not publish or modify that draft. Review the Actions result and release assets before publishing.","Text"]
+},Open]]
+},PageWidth->WindowWidth,WindowTitle->"xPlorer - Development",StyleDefinitions->Notebook[{
+ Cell[StyleData[StyleDefinitions -> "Default.nb"]],
+ Cell[StyleData["Code"], FontSize -> 13, FontWeight -> "Plain"],
+ Cell[StyleData["Subsubsection"], FontSize -> 18, FontWeight -> "Bold"],
+ Cell[StyleData["Title"], FontSize -> 28, FontWeight -> "Bold"],
+ Cell[StyleData["Subtitle"], FontSize -> 14, FontSlant -> "Italic"],
+ Cell[StyleData["Section"], FontSize -> 22, FontWeight -> "Bold"],
+ Cell[StyleData["Subsection"], FontSize -> 18, FontWeight -> "Bold"],
+ Cell[StyleData["Text"], FontSize -> 14, LineSpacing -> {1.25,2}, CellMargins -> {{40,24},{6,6}}, PageWidth -> WindowWidth],
+ Cell[StyleData["Input"], FontSize -> 14, PageWidth -> WindowWidth, CellFrame -> {{1,0},{0,0}}, CellFrameMargins -> {{10,8},{6,6}}],
+ Cell[StyleData["Output"], FontSize -> 14, PageWidth -> WindowWidth, FormatType -> StandardForm],
+ Cell[StyleData["DisplayFormula"], FontSize -> 17],
+ Cell[StyleData["Important"], FontSize -> 15, FontWeight -> "Bold", LineSpacing -> {1.2,0}, CellMargins -> {{66,10},{8,8}}, CellFrame -> {{2,0},{0,0}}, CellFrameMargins -> {{10,8},{7,7}}],
+ Cell[StyleData["Tip"], FontSize -> 15, FontSlant -> "Italic", LineSpacing -> {1.2,0}, CellMargins -> {{78,10},{8,8}}, CellFrameMargins -> {{10,8},{6,6}}],
+ Cell[StyleData["Program"], FontSize -> 13, FontFamily -> "Courier", FontWeight -> "Plain", LineSpacing -> {1.1,2}, CellFrame -> {{0.5,0},{0,0}}, CellFrameMargins -> {{8,8},{4,4}}, PageWidth -> WindowWidth]
+},Visible->False,StyleDefinitions->"PrivateStylesheetFormatting.nb"],Saveable->True]
