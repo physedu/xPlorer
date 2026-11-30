@@ -146,7 +146,7 @@ Native xAct remains available: `CovDOfMetric[gSchw]`, `RicciScalar[CDSchw][]` an
 
 ## 4. Names, symbols and indices
 
-There are four different naming decisions: the original xAct symbol, its registry key, the readable symbol used in a background, and its displayed mathematical notation. You normally only need the first and a background tag.
+Distinguish the original xAct symbol, its registry key, the readable symbol used in a background, and its displayed mathematical notation. The background tag identifies the study, while its optional suffix controls readable copied names. In the ordinary workflow you only need the source symbol and a background tag.
 
 ### Default naming
 
@@ -322,7 +322,7 @@ The selected result is a list of requested components. A CTensor is a snapshot, 
 
 ### Curvature and checks
 
-Use native `MetricCompute[gSchw, {"Ricci", "Einstein"}]` or `ComputeGeometry["Schwarzschild", {"Ricci","Einstein"}]` to prepare selected geometry. Compatible native geometry is reused; there is no universal speedup claim. `CheckBackground[tag]` checks structure, metric properties and assigned inputs; optional `Checks` include metric compatibility and contracted Bianchi tests. Passed, Failed and Inconclusive are diagnostics, not proofs that the model solves its physical equations.
+Use native `MetricCompute[gSchw, {"Ricci", "Einstein"}]` or `ComputeGeometry["Schwarzschild", {"Ricci","Einstein"}]` to prepare selected geometry. Compatible native geometry is reused; there is no universal speedup claim. `ForceCompute -> True` requests fresh managed geometry computation. `ComputeOnSet` in `SetCMetricSystem` selects the geometry targets to prepare at metric assignment; the default is `{"Metric"}` (including the inverse and determinant). `CheckBackground[tag]` checks structure, metric properties and assigned inputs; optional `Checks` include metric compatibility and contracted Bianchi tests. Passed, Failed and Inconclusive are diagnostics, not proofs that the model solves its physical equations.
 
 The managed geometry domain is established at metric assignment. An explicit different `Assumptions` domain in `ComputeGeometry` or `ToComponents` invalidates affected derived values; Automatic uses the declared domain. Native captured primary-chart geometry computations bind the active domain locally. Unknowns, mutable custom simplifiers and arbitrary external cache edits remain outside the guarantee.
 
