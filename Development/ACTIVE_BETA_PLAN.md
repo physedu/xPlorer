@@ -55,12 +55,46 @@ Keep changes localized. Preserve native mathematics, no new public API unless ne
 - [x] Verify the maintainer-supplied paclet against the frozen source: all six internal files match `Paclet/` byte-for-byte. GitHub Actions generated the release `.paclet`, curated nine-file ZIP (including `assets/xplorer-banner.svg`) and SHA256SUMS from the reviewed public tree. The build and release job passed at [run 46427446026](https://github.com/physedu/xPlorer/actions/runs/46280406802); the draft release is tagged `v1.0.0-beta.1`. See [PACLET_BUILD_VALIDATION.md](PACLET_BUILD_VALIDATION.md).
 - [ ] Complete Desktop acceptance: rebuild locally with xAct present, verify `Needs["xPlorer`"]`, run Workflow and API Examples, inspect rendering, copy/paste and TeX, and record the local artifact hashes. See [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - [x] Project reviewed public files from develop into the clean public `main` tree. The README and original SVG artwork are now polished and synchronized to both branches; the current public head is [50caa2a](https://github.com/physedu/xPlorer/commit/50caa2af5a4f0261ccf42bc5b351458eafe2a073). Tests, build tools and internal progress material remain excluded from the public tree.
-- [x] Create the GitHub draft pre-release `v1.0.0-beta.1`, with the actual Git tag pointing to the reviewed `main` commit, and attach the ZIP, paclet and SHA256SUMS assets. It remains a draft, not a public release.
-- [ ] Complete Desktop acceptance and publish the draft only after the fresh-kernel, xAct, notebook and front-end checks pass. See RELEASE_CHECKLIST.md.
+- [x] Create the GitHub draft pre-release `v1.0.0-beta.1`, with the actual Git tag pointing to the reviewed `main` commit, and attach the ZIP, paclet and SHA256SUMS assets. This describes the earlier draft preparation; the pre-release is now published (see Phase 5 release baseline).
+- [x] Publish the pre-release (confirmed on GitHub, 2026-11-30). Desktop acceptance evidence still needs to be recorded if not already available; publication alone does not establish that the gate passed. See RELEASE_CHECKLIST.md.
 
 ### Phase 5 — Researcher feedback
 
 Prioritize concrete scientific use cases and reproducible reports from beta testers. Do not defer the beta indefinitely to implement hypothetical extensions.
+
+#### Feedback F001 — Karim Dad, 2026-11-30 (public beta 1)
+
+Source: reply to the xAct Google Groups announcement, [discussion HG1HowslMeQ](https://groups.google.com/g/xAct/c/HG1HowslMeQ). Karim Dad identifies himself as a PhD scholar in Mathematics at Ghazi University, D.G. Khan, Pakistan. He reports running all commands, finding xPlorer a time saver, and particularly appreciates ToComponents and AddRules. This is external self-reported feedback, not an independently reproduced test suite.
+
+Status: received; proposals pending evaluation for a future beta. No API additions or implementation commitments have been approved.
+
+- [ ] **F001a — Scalar-function declaration and compact display.** The researcher uses a helper to declare multiple scalar functions with native DefScalarFunction and suppress displayed arguments (e.g. A instead of A[t,r]). His supplied definition is:
+
+  ```wl
+  SetFunctions[fs__] := Scan[(DefScalarFunction[#]; Format[#[__]] = #) &, Flatten[{fs}]];
+  ```
+
+  Evaluate whether this need is already adequately covered by native xAct and scoped xPlorer presentation. Do not adopt global Format definitions without checking evaluation, copy/paste, derivative display, TeX export, independence between backgrounds, and unchanged mathematical arguments. Prefer a scoped/reversible presentation option or a documented native recipe over a redundant public helper.
+
+- [ ] **F001b — Batch printed names.** The supplied native helper sets PrintAs for functions, tensors or constants:
+
+  ```wl
+  SetPrint = (Scan[(PrintAs[#1] ^= #2) & @@ # &, Partition[Flatten[{##}], 2]]; Null) &;
+  SetFunctions[A, B]; SetPrint[ref, "\[Rho]", pef, "p"]
+  ```
+
+  The published source already supports multiple owned-object labels in SetPresentation[tag, key1 -> label1, key2 -> label2] (also an association). Compare that contract with the requested generic native-object use case, including scalar functions and constants. Determine whether documentation, native PrintAs usage, or a genuine missing scoped capability is the simplest answer. Preserve symbol identity and existing background labels.
+
+- [ ] **F001c — Multiline LaTeX export.** The researcher uses TexAct's TexExpression[eq, n, "eq:label", Eqnbreak -> True] to split long equations after every n terms and requests a line-break option in ExpressionText. Verify the native TexAct interface and version, compare with the current TexPrint-based TexAct export, and assess a minimal interoperable option. Test long sums, signs, labels, free/dummy indices, and valid LaTeX. Preserve default single-expression output and avoid a parallel TeX engine.
+
+- [ ] **F001d — TexAct availability and documentation.** The researcher says TexAct was needed and not bundled; installing it alongside his other xAct packages in ExtraPackages worked. The published ExpressionText implementation loads xAct`TexAct` on demand for the "TexAct" export format and reports a diagnostic if it is absent. Treat the suggestion as a dependency/discoverability report, not proof that TexAct is mandatory for core xPlorer. Check startup and other formats without TexAct, confirm install guidance and optional export behavior, and document supported setup. Do not bundle third-party code without reviewing its license and distribution requirements.
+
+Triage: investigate documentation and existing functionality first (F001b/F001d), then evaluate native export integration (F001c) and compact scalar-function display (F001a). This is a suggested investigation order, not an approved implementation plan. Record reproducible examples and evidence before deciding on API changes.
+
+#### Release baseline for feedback
+
+GitHub confirms that v1.0.0-beta.1 was published as a pre-release on 2026-11-30 at 13:54:39 UTC, tag commit 00f92a104dea13d6228577ea5b621819d5e06586. The public source blob is 52f89baead489c25fce16094fe5e024e97e558b5, whereas develop at intake (00b555885f3fa72f41a9eab11328703362dfbabc) still has source blob 90cef340400e8fbcac7fb5b6a3d3514f97db8daa. Static comparison shows a presentation change (association rendering and notebookPrint handling) on the published branch. Before implementing future feedback, reconcile and review the published changes on develop; do not overwrite the published tag or assets. Desktop acceptance evidence was not independently checked during this feedback intake. Earlier draft-status entries below are historical.
+
 
 ## 4. Explicit non-goals for this beta
 
