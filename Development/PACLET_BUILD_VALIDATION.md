@@ -53,14 +53,16 @@ The maintainer-supplied `xPlorer-1.0.0-beta.1.paclet` was inspected and all six 
 
 The public README was redesigned as a project landing page with an original vector banner. The README and `assets/xplorer-banner.svg` are synchronized between `develop` and `main`. The public release workflow includes the banner in the ZIP so the README renders when viewed from the extracted distribution.
 
-The current public tree is at [6a2831a](https://github.com/physedu/xPlorer/commit/6a2831aa67375e2f05291418af5c50dbdc1c4019). GitHub Actions run [46425628432](https://github.com/physedu/xPlorer/actions/runs/46425628432) completed successfully. It built the paclet from the six-file Paclet source directory, generated the curated ZIP, checked ZIP integrity and the exact nine-file distribution whitelist, generated SHA256SUMS, and refreshed the draft pre-release. The actual Git tag `v1.0.0-beta.1` points to the current `main` commit.
+The current public tree is at [50caa2a](https://github.com/physedu/xPlorer/commit/50caa2af5a4f0261ccf42bc5b351458eafe2a073). GitHub Actions run [46427446026](https://github.com/physedu/xPlorer/actions/runs/46427446026) completed successfully. It built the paclet from the six-file Paclet source directory, generated the curated ZIP, checked ZIP integrity and the exact nine-file distribution whitelist, generated SHA256SUMS, and refreshed the draft pre-release. The actual Git tag `v1.0.0-beta.1` points to the current `main` commit.
 
 | Draft asset | Size | SHA-256 |
 | --- | ---: | --- |
-| `xPlorer-1.0.0-beta.1.paclet` | 60,666 bytes | `8fdcd2e82aed5d4806ab1ca14f9c90f4b9b6da209a7bdcddc54df56621442c15` |
-| `xPlorer-1.0.0-beta.1.zip` | 176,289 bytes | `05f8a94dfc5f87d961672a664a94ff038f9dfccfc00728a764ba5cb5bed80703` |
-| `SHA256SUMS.txt` | 185 bytes | `feccc4527fc7d88e04b019b0d0599b820f90dd78b5313e9be0dbe8fc9d78eb8e` |
+| `xPlorer-1.0.0-beta.1.paclet` | 72,935 bytes | `e17298c83d0389a0f82a57d14f000eb2a28bb28e992c46bbfbef95b8cc9c5465` |
+| `xPlorer-1.0.0-beta.1.zip` | 189,259 bytes | `57d60c4b544984a5533121f5032421735f7f97caa47a92b9bc5e27ad8346d35a` |
+| `SHA256SUMS.txt` | 185 bytes | `88aa89c6fe9a5c0b46e659a1e680fb76a476c64ab6e0c34526ad316968f41068` |
 
 The GitHub release remains a draft pre-release; no public publication has occurred. Desktop acceptance with xAct and the Mathematica front end remains outstanding. The draft build is a distribution candidate, not a claim that those Desktop checks have passed.
 
 Update (2026-11-30): release notes now provide the download choices, paclet and direct-source installation paths, and the recommended notebook sequence with prerequisites. Public release notes and develop/Release/RELEASE_NOTES.md are synchronized. The draft and its three assets were refreshed successfully; scientific source and notebooks were not changed. Desktop acceptance and publication remain pending.
+
+Update (2026-11-30): the README now includes a compact Klein–Gordon example from abstract xAct definitions through registration, CreateBackground, Minkowski and FLRW chart/metric/profile inputs, and ToComponents. This adapted README sequence has not been run separately. Packaging correction: prior GitHub-generated paclets contained four files, not six; Paclet/LICENSE and Paclet/CITATION.cff had been omitted from the public tree despite earlier documentation. Both are now restored from the matching develop blobs. Run [46427446026](https://github.com/physedu/xPlorer/actions/runs/46427446026) checks all six exact archive entries and their bytes against source, ZIP integrity, the nine-file distribution manifest, and embedded paclet/source byte identity; all passed. This supersedes previous draft archive claims. The scientific source and notebooks remain unchanged. The draft is still unpublished and Desktop acceptance is pending.
