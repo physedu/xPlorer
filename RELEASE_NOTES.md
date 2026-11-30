@@ -27,8 +27,8 @@ The automated scientific validation was performed with Wolfram Language 15.0.1 o
 
 1. Extract the complete ZIP, keeping the files together.
 2. Open **`xPlorer_Install.nb`** in Mathematica.
-3. In section 1, check existing versions and evaluate the primary installation cell. It installs the supplied paclet and checks that its source matches the standalone source. Expect `XPlorerInstalled` with `SourceVerified -> True`.
-4. Restart the kernel. In section 2, verify the package loads and reports version `1.0.0-beta.1`.
+3. In section 1, check existing versions and evaluate the primary installation cell. It installs the supplied paclet. Expect a `PacletObject`.
+4. Restart the kernel. In section 2, verify the package loads, reports version `1.0.0-beta.1`, and matches the standalone source by SHA256 (expect `True`).
 5. Start a fresh kernel, open **`xPlorer_Workflow.nb`**, and evaluate only the installed-paclet loading cell:
 
 ```wl
