@@ -1,4 +1,16 @@
+assert["texact-not-loaded-on-startup",MemberQ[$Packages,"xAct`TexAct`"],False];
 CreateBackground["ViewCase"];
+scalarFunctionHeads=DefineScalarFunctions[{testScalarA,testScalarB}];
+assert["scalar-function-batch-result",scalarFunctionHeads,{testScalarA,testScalarB}];
+assert["scalar-function-batch-defined",xAct`xTensor`ScalarFunctionQ /@ scalarFunctionHeads,{True,True}];
+assert["scalar-function-batch-idempotent",DefineScalarFunctions[testScalarA,testScalarB],{testScalarA,testScalarB}];
+scalarFunctionExpression=testScalarA[u,v];
+assert["scalar-function-arguments-roundtrip",
+  ToExpression[MakeBoxes[scalarFunctionExpression,StandardForm],StandardForm],scalarFunctionExpression];
+assert["scalar-function-arguments-visible",
+  StringContainsQ[ToString[scalarFunctionExpression,StandardForm],"u"] &&
+  StringContainsQ[ToString[scalarFunctionExpression,StandardForm],"v"],True];
+assert["scalar-function-empty-list",FailureQ[DefineScalarFunctions[{}]],True];
 DefScalarFunction[psi];
 viewEx=Derivative[1,2][psi][u,v]+Derivative[2][Sin][u];
 (* Sin evaluates; the multivariable derivative still exercises the formatter. *)
@@ -36,6 +48,38 @@ Do[
 viewTeX=ExpressionText[viewMath==0 // PrettyExp[PartialStyle->"Fraction"],"TeX"];
 assert["arithmetic-tex-clean",StringQ[viewTeX] && StringFreeQ[viewTeX,"xPlorer"|"notationAtom"|"=="] && StringContainsQ[viewTeX,"\\frac"],True];
 assert["tex-failure",FailureQ[ExpressionText[Failure["Test",<||>],"TeX"]],True];
+texExpression=texA+texB+texC+texD+texE+texF;
+texPlain=ExpressionText[texExpression,"TexAct"];
+If[StringQ[texPlain],
+  assert["texact-lazy-load",MemberQ[$Packages,"xAct`TexAct`"],True];
+  assert["texact-direct-expression",StringQ[texPlain],True];
+  assert["texact-default-remains-unwrapped",StringFreeQ[texPlain,"\\begin{align}"],True];
+  texBroken=ExpressionText[texExpression,"TexAct",
+    TexBreakEvery->2,TexBreakCountBy->"Term",TexEquationLabel->"eq:xplorer"];
+  assert["texact-linebreak-align",StringContainsQ[texBroken,"\\begin{align}"],True];
+  assert["texact-linebreak-nonumber",StringContainsQ[texBroken,"\\nonumber"],True];
+  assert["texact-linebreak-label",StringContainsQ[texBroken,"\\label{eq:xplorer}"],True];
+  texLabeled=ExpressionText[texExpression,"TexAct",TexEquationLabel->"eq:plain"];
+  assert["texact-label-only-equation",StringContainsQ[texLabeled,"\\begin{equation}"] &&
+    StringContainsQ[texLabeled,"\\label{eq:plain}"],True];
+  texBackground=ExpressionText["ViewCase","KG","TexAct",
+    TexBreakEvery->2,TexBreakCountBy->"Term",TexEquationLabel->"eq:background"];
+  assert["texact-background-expression",StringQ[texBackground],True];
+  assert["texact-background-label",StringContainsQ[texBackground,"\\label{eq:background}"],True];
+  assert["texact-invalid-frequency",FailureQ[ExpressionText[texExpression,"TexAct",TexBreakEvery->0]],True];
+  assert["texact-invalid-count",FailureQ[ExpressionText[texExpression,"TexAct",
+    TexBreakEvery->2,TexBreakCountBy->"Other"]],True];
+  assert["texact-count-without-frequency",FailureQ[ExpressionText[texExpression,"TexAct",
+    TexBreakCountBy->"Term"]],True];
+  assert["texact-invalid-label",FailureQ[ExpressionText[texExpression,"TexAct",
+    TexEquationLabel->"bad label"]],True];
+  assert["texact-options-rejected-for-standard-tex",FailureQ[ExpressionText[texExpression,"TeX",
+    TexBreakEvery->2]],True];
+,
+  assert["texact-optional-missing-failure",FailureQ[texPlain],True]
+];
+
 DeleteBackground["ViewCase"];
 
 UndefScalarFunction[psi];
+UndefScalarFunction[testScalarA];UndefScalarFunction[testScalarB];
