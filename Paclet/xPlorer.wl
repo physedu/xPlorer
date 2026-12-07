@@ -128,7 +128,7 @@ ExpressionText::usage = "ExpressionText[tag,key,format] or ExpressionText[tag,se
 DefineScalarFunctions::usage = "DefineScalarFunctions[{f1,...}] or DefineScalarFunctions[f1,f2,...] defines several xTensor scalar-function heads by applying native DefScalarFunction to each. It leaves their mathematical arguments and display unchanged.";
 TexBreakEvery::usage = "TexBreakEvery -> n sets the line-breaking frequency for ExpressionText[..., \"TexAct\"].";
 TexBreakCountBy::usage = "TexBreakCountBy -> \"Character\" or \"Term\" selects how TexAct counts the line-breaking frequency.";
-TexEquationLabel::usage = "TexEquationLabel -> \"eq:name\" inserts a LaTeX label in the numbered equation returned by ExpressionText[..., \"TexAct\"].
+TexEquationLabel::usage = "TexEquationLabel -> \"eq:name\" inserts a LaTeX label in the numbered equation returned by ExpressionText[..., \"TexAct\"].";
 Begin["`Private`"]
 
 SetAttributes[RegisterTheory, HoldAll];
