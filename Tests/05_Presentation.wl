@@ -21,7 +21,7 @@ assert["print-batch-other-field-independent",With[{hh=BackgroundObject[tagPrintO
 assert["print-batch-other-metric-independent",With[{hh=BackgroundObject[tagPrintOther,"Metric"]},PrintAs[hh]],"q"];
 SetPresentation[tagPrint,<|"phi"->Automatic,"Metric"->Automatic|>];
 assert["print-batch-reset-field",With[{hh=ps},PrintAs[hh]],"m"];
-assert["print-batch-reset-metric",With[{hh=pg},PrintAs[hh]],"q"];
+assert["print-batch-reset-metric-inherited",With[{hh=pg},PrintAs[hh]],"g"];
 DeleteBackground[tagPrintOther];
 assert["readable-curvature-name",SymbolName[RiemannOf[tagPrint]],"RiemannCDPrintCase"];
 assert["real-curvature-tensor",xTensorQ[RiemannOf[tagPrint]],True];
