@@ -59,6 +59,18 @@ If[StringQ[texPlain],
   assert["texact-linebreak-align",StringContainsQ[texBroken,"\\begin{align}"],True];
   assert["texact-linebreak-nonumber",StringContainsQ[texBroken,"\\nonumber"],True];
   assert["texact-linebreak-label",StringContainsQ[texBroken,"\\label{eq:xplorer}"],True];
+  texTensorExpression=CD[-a][A[-b]]-CD[-b][A[-a]]+S[-a,-b]-g[-a,-b] phi[];
+  texTensorBroken=ExpressionText[texTensorExpression==0,"TexAct",
+    TexBreakEvery->2,TexBreakCountBy->"Term",TexEquationLabel->"eq:tensor"];
+  assert["texact-indexed-equation-string",StringQ[texTensorBroken],True];
+  assert["texact-indexed-equation-align",StringContainsQ[texTensorBroken,"\\begin{align}"],True];
+  assert["texact-indexed-equation-label",StringContainsQ[texTensorBroken,"\\label{eq:tensor}"],True];
+  assert["texact-indexed-equation-signs",
+    StringContainsQ[texTensorBroken,"-"] && StringContainsQ[texTensorBroken,"+"],True];
+  texCharacter=ExpressionText[texTensorExpression==0,"TexAct",
+    TexBreakEvery->35,TexBreakCountBy->"Character"];
+  assert["texact-character-breaking",StringQ[texCharacter] &&
+    StringContainsQ[texCharacter,"\\begin{align}"],True];
   texLabeled=ExpressionText[texExpression,"TexAct",TexEquationLabel->"eq:plain"];
   assert["texact-label-only-equation",StringContainsQ[texLabeled,"\\begin{equation}"] &&
     StringContainsQ[texLabeled,"\\label{eq:plain}"],True];
