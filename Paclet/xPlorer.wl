@@ -124,7 +124,11 @@ SymbolBase::usage = "SymbolBase -> name sets the base of a registered field head
 SymbolSuffix::usage = "SymbolSuffix -> \"M\" chooses a readable symbol suffix independently of the background tag.";
 BackgroundExpression::usage = "BackgroundExpression[tag,key] returns the registered formula transported without specialization rules.";
 OutputChart::usage = "OutputChart -> name expresses tensor components in a named chart of the same background.";
-ExpressionText::usage = "ExpressionText[tag,key,format] or ExpressionText[tag,section,key,format] returns InputForm replay code, TeX, TexAct or a mathematical view. ExpressionText[expr, \"TeX\"] exports presentation TeX from a calculated expression. The qualified form also accepts {section,key} as the key.";
+ExpressionText::usage = "ExpressionText[tag,key,format] or ExpressionText[tag,section,key,format] returns InputForm replay code, TeX, TexAct or a mathematical view. ExpressionText[expr, \"TeX\"] or ExpressionText[expr, \"TexAct\"] exports a calculated expression. TexAct supports optional TexBreakEvery, TexBreakCountBy and TexEquationLabel options.";
+DefineScalarFunctions::usage = "DefineScalarFunctions[{f1,...}] or DefineScalarFunctions[f1,f2,...] defines several xTensor scalar-function heads by applying native DefScalarFunction to each. It leaves their mathematical arguments and display unchanged.";
+TexBreakEvery::usage = "TexBreakEvery -> n sets the line-breaking frequency for ExpressionText[..., \"TexAct\"].";
+TexBreakCountBy::usage = "TexBreakCountBy -> \"Character\" or \"Term\" selects how TexAct counts the line-breaking frequency.";
+TexEquationLabel::usage = "TexEquationLabel -> \"eq:name\" inserts a LaTeX label in the numbered equation returned by ExpressionText[..., \"TexAct\"].
 Begin["`Private`"]
 
 SetAttributes[RegisterTheory, HoldAll];
@@ -298,6 +302,30 @@ RegisterTheory[section:("Fields"|"Parameters"|"Lagrangians"|"Expressions"),item_
  b13Commit[section,{HoldComplete[{item,opts}]}];
 (* Backgrounds own their symbols. All public operations return Failure on invalid input. *)
 failure[code_, message_, data_: <||>] := Failure[code, Join[<|"MessageTemplate" -> message|>, data]];
+
+(* Batch declaration for xTensor scalar-function heads. This does not hide
+   their arguments: a global Format[head[__]] = head loses them on copy/paste. *)
+DefineScalarFunctions[functions_List] := Module[{heads=functions,created={},head,ok},
+  If[heads === {} || !VectorQ[heads,MatchQ[#,_Symbol]&] || !DuplicateFreeQ[heads],
+    Return[failure["ScalarFunctions","Supply a non-empty list of distinct scalar-function symbols."]]];
+  Do[
+    If[TrueQ[xAct`xTensor`ScalarFunctionQ[head]],Continue[]];
+    ok=Quiet[Check[With[{h=head},xAct`xTensor`DefScalarFunction[h]];True,False]];
+    If[!TrueQ[ok],
+      Scan[(With[{h=#},Quiet[Check[xAct`xTensor`UndefScalarFunction[h],Null]]])&,created];
+      Return[failure["ScalarFunctionDefinition",
+        "xTensor could not define every requested scalar function; newly defined functions were rolled back.",
+        <|"Symbol"->head|>]]
+    ];
+    AppendTo[created,head],
+    {head,heads}
+  ];
+  heads
+];
+DefineScalarFunctions[functions__Symbol] := DefineScalarFunctions[{functions}];
+DefineScalarFunctions[___] := failure["ScalarFunctions",
+  "Use a non-empty list of scalar-function symbols or separate symbol arguments."];
+
 (* Native operations retain their original Print behavior. Localizing Print to a
    function that calls Print recursively can exceed $IterationLimit with the
    actual system printer; a silent test sink previously hid that defect.
@@ -580,24 +608,81 @@ releaseAliases[entries_Association] := Scan[Function[entry,
   With[{owned=entry[[2]]},
     ToExpression[First[entry],InputForm,Function[sym,
       If[OwnValues[sym] === owned, OwnValues[sym]={}],HoldAllComplete]]]],Values[entries]];
-ExpressionText[expr:Except[_String], "TeX"] := presentationTeX[expr];
-ExpressionText[tag_String,key_String,format_String:"InputForm"] :=
- expressionTextFormat[tag,BackgroundExpression[tag,key],{tag,key},format];
-ExpressionText[tag_String,{section_String,key_String},format_String:"InputForm"] :=
- ExpressionText[tag,section,key,format];
-ExpressionText[tag_String,section_String,key_String,format_String] :=
- expressionTextFormat[tag,BackgroundExpression[tag,section,key],{tag,section,key},format];
-expressionTextFormat[tag_,expr_,args_,format_] := Module[{},
+Options[ExpressionText] = {
+  TexBreakEvery -> None,
+  TexBreakCountBy -> "Term",
+  TexEquationLabel -> None
+};
+
+ExpressionText[expr:Except[_String],format:("TeX"|"TexAct"),opts___Rule] :=
+  expressionTextFormat[Automatic,expr,{expr},format,{opts}];
+ExpressionText[tag_String,key_String,format_String:"InputForm",opts___Rule] :=
+  expressionTextFormat[tag,BackgroundExpression[tag,key],{tag,key},format,{opts}];
+ExpressionText[tag_String,{section_String,key_String},format_String:"InputForm",opts___Rule] :=
+  ExpressionText[tag,section,key,format,opts];
+ExpressionText[tag_String,section_String,key_String,format_String,opts___Rule] :=
+  expressionTextFormat[tag,BackgroundExpression[tag,section,key],{tag,section,key},format,{opts}];
+
+expressionTextFormat[tag_,expr_,args_,format_,opts_List] := Module[
+  {keys,settings,breakEvery,breakBy,label,tex},
   If[FailureQ[expr],Return[expr]];
+  keys=First/@opts;
+  If[!DuplicateFreeQ[keys],
+    Return[failure["ExportOptions","Do not repeat ExpressionText options."]]];
+  If[Complement[keys,{TexBreakEvery,TexBreakCountBy,TexEquationLabel}]=!={},
+    Return[failure["ExportOptions","Unknown ExpressionText option.",<|"Options"->Complement[keys,{TexBreakEvery,TexBreakCountBy,TexEquationLabel}]|>]]];
+  settings=Association[opts];
+  breakEvery=Lookup[settings,TexBreakEvery,None];
+  breakBy=Lookup[settings,TexBreakCountBy,"Term"];
+  label=Lookup[settings,TexEquationLabel,None];
+  If[breakEvery=!=None && (!IntegerQ[breakEvery] || breakEvery<1),
+    Return[failure["TexActBreak","TexBreakEvery must be None or a positive integer."]]];
+  If[!MemberQ[{"Character","Term"},breakBy],
+    Return[failure["TexActBreak","TexBreakCountBy must be \"Character\" or \"Term\"."]]];
+  If[breakEvery===None && MemberQ[keys,TexBreakCountBy],
+    Return[failure["TexActBreak","Specify TexBreakEvery when setting TexBreakCountBy."]]];
+  If[label=!=None && (!StringQ[label] || !StringMatchQ[label,RegularExpression["[A-Za-z0-9:._-]+"]]),
+    Return[failure["TexActLabel","TexEquationLabel must contain only letters, digits, colon, period, underscore or hyphen."]]];
+  If[format=!="TexAct" && opts=!={},
+    Return[failure["ExportOptions","TexAct line-break options are available only with format \"TexAct\"."]]];
   Switch[format,
-   "InputForm", "BackgroundExpression["<>StringRiffle[ToString[#,InputForm]& /@ args,", "]<>"]",
-   "TeX", presentationTeX[expr,tag],
-   "TexAct", If[!MemberQ[$Packages,"xAct`TexAct`"],Quiet[Needs["xAct`TexAct`"]]];
-     If[MemberQ[$Packages,"xAct`TexAct`"],xAct`TexAct`TexPrint[expr],
-       failure["TexAct","Install TexAct to use this export format."]],
-   "View", PrettyExp[tag,expr],
-   _,failure["ExportFormat","Choose InputForm, TeX, TexAct, or View."]]
+    "InputForm",
+      "BackgroundExpression["<>StringRiffle[ToString[#,InputForm]&/@args,", "]<>"]",
+    "TeX",
+      presentationTeX[expr,tag],
+    "TexAct",
+      If[!MemberQ[$Packages,"xAct`TexAct`"],Quiet[Check[Needs["xAct`TexAct`"],$Failed]]];
+      If[!MemberQ[$Packages,"xAct`TexAct`"],
+        Return[failure["TexAct",
+          "TexAct is an optional contributed xAct package. Install it separately to use the TexAct export; core xPlorer and the standard TeX export do not require it."]]];
+      tex=Quiet[Check[xAct`TexAct`TexPrint[expr],$Failed]];
+      If[!StringQ[tex],
+        Return[failure["TexActExport","TexAct could not convert this expression to a TeX string."]]];
+      If[IntegerQ[breakEvery],
+        tex=Quiet[Check[
+          xAct`TexAct`TexBreak[tex,breakEvery,
+            xAct`TexAct`TexBreakBy->breakBy,
+            xAct`TexAct`EquationMarks->"align"],
+          $Failed]];
+        If[!StringQ[tex],
+          Return[failure["TexActBreak","TexAct could not break this expression into lines."]]]
+      ];
+      If[label=!=None,
+        If[IntegerQ[breakEvery],
+          tex=StringReplace[tex,"\\end{align}"->"\\label{"<>label<>"}\n\\end{align}"];
+          If[!StringContainsQ[tex,"\\label{"<>label<>"}"],
+            Return[failure["TexActLabel","TexAct did not return the expected align environment."]]],
+          tex="\\begin{equation}\n\\label{"<>label<>"}\n"<>tex<>"\n\\end{equation}"
+        ]
+      ];
+      tex,
+    "View",
+      PrettyExp[tag,expr],
+    _,
+      failure["ExportFormat","Choose InputForm, TeX, TexAct or View."]
+  ]
 ];
+
 ShowRules[tag_String,"Numbered"] := Module[{rules=ShowRules[tag]},
   If[FailureQ[rules],rules,MapIndexed[{First[#2],#1}&,rules]]];
 UseExpression[tag_String, key_String] := Module[{ex = resolve[tag, key]}, If[FailureQ[ex], Return[ex]];
